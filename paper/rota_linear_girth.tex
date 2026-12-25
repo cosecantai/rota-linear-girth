@@ -1,0 +1,1171 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1.15in]{geometry}
+\usepackage{booktabs,array,enumitem,xcolor,microtype,mathtools,graphicx,longtable,calc}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\hypersetup{pdfauthor={Sidhartha Mani and Pranjal Mittal},pdftitle={Rainbow basis decompositions with a linear girth deficit}}
+\colorlet{ink}{black}
+\colorlet{teal}{black}
+\colorlet{mist}{black!4}
+\setlist{nosep,leftmargin=1.9em,topsep=3pt}
+\providecommand{\tightlist}{}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+\emergencystretch=2em
+\allowdisplaybreaks
+\raggedbottom
+\title[Rainbow bases with a linear girth deficit]{Rainbow basis decompositions with a linear girth deficit}
+\author{Sidhartha Mani}
+\author{Pranjal Mittal}
+\address{Coresource AI, Inc., San Francisco, CA, USA}
+\email[S. Mani]{sid@coresource.ai}
+\email[P. Mittal]{pranjal@coresource.ai}
+
+\subjclass[2020]{05B35, 05D15}
+\keywords{Rota's basis conjecture, matroids, girth, parallel classes, rainbow bases, triangle decomposition}
+\date{December 25, 2026}
+\begin{document}
+\begin{abstract}
+We consider $n$ prescribed bases of a rank-$n$ matroid. We identify parallel elements on their union for the independence test and retain every occurrence for the arrangement. We prove that, for some absolute $a>0$ and all sufficiently large $n$, independence of every $n-k$ distinct classes for $1\le k\le an$ suffices to permute the rows into basis columns. The argument separates inputs according to how many occurrences lie outside the most frequent $n$ classes. The main theorem has been formalized in Lean. For sufficiently large $n$ we prove a separate criterion. If every $n$ occurrences have rank at least $n-k$ and $10^6k^2\le n$, the rows admit an ordering into basis columns.
+\end{abstract}
+\maketitle
+\section*{Introduction}
+Rota's basis conjecture asks whether $n$ bases of rank $n$ can be ordered as the rows of a square so that every column is a basis. An entry in two rows contributes two separate occurrences.
+Lin treats overlapping inputs with paving simplification or paving dual. Here the girth may fall below the rank by a fixed positive fraction. The fraction and starting rank are existential. See \cite{related} for comparison.
+The main argument has two cases. If every set of $n$ labels misses at least a fixed fraction of all occurrences, Part E provides the required exchanges. Otherwise Part F treats a sequence of increasingly concentrated inputs. Part A supplies the rectangular search. Parts B and C control exceptional entries. Part D gives the repair estimates used in Part E. Part G proves a separate result under a rank assumption on occurrences. Section and display numbers are local to each part.
+\par\bigskip
+\section*{Part A. A rectangular assignment lemma}
+\setcounter{section}{0}
+\renewcommand{\theHsection}{A.\arabic{section}}
+\section{Result}
+
+Let $m$ rows each consist of $r$ occurrences, with all occurrences distinguished. For each output column $j$ let $M_j$ be a rank-$r$ matroid in which every row is a basis. If \[
+4r\le m+3,
+\] then all occurrences partition into $m$ bases, one in each $M_j$, such that no column repeats a row. The matroids may be unrelated. In the single-matroid case, repeated labels across rows are allowed. Pull back the rank of a label set to the occurrences carrying those labels.
+
+The common-set consequence for a square of $n$ bases of rank $n$ requires a single common subset $K$ with $3n\le 4|K|+3$. It gives the exact square under this hypothesis. The unrestricted square remains open.
+
+The vacancy search and its matroid statements were checked in the separate \href{https://github.com/cosecantai/rota-rectangular-revision}{rectangular development}. The verification concerns existence. The algorithmic interpretation and the discussion of prior work are separate.
+
+\section{Search}
+
+Take a partial assignment $P=(P_j)$ with independent columns, at most one occurrence of each row per column, and no occurrence used twice. The initial assignment for this search stays fixed. A search node is an actual assignment $Q$ of the same occurrences with one distinguished short column $j$. Start a root for each initially short column, with assignment $P$. Keep a global set $R$ of edge labels, initially empty.
+
+At a node, consider any occurrence $x$ outside the closure of $Q_j$ in $M_j$ whose row is missing at $j$. If $x$ is unused, putting it in $j$ increases the number assigned. If $x$ is used and has never labelled an edge anywhere in the search, create a child by moving $x$ into $j$. It is still in its original column $k$ because no earlier edge has moved it. Distinguish $k$ in the child. Add $x$ to $R$ and record its destination $f(x)=j$. Each child starts separately from its parent's assignment. The rule permits multiple visits to the same column on a path.
+
+If the search finishes without an increase, put \[
+W_j=P_j\setminus R,\qquad s_j=|W_j|,\qquad t_i=|\text{row }i\setminus R|.
+\] Every unreached original occurrence remains in place at every node. Unused occurrences contribute to the $t_i$. Thus a partial assignment that omits an occurrence satisfies \[
+\sum_i t_i>\sum_j s_j. \tag{1}
+\]
+
+\section{Two invariants}
+
+\textbf{Spans.} Intersect the closures of $Q_j$ at nodes distinguished by $j$, taking the whole ground set for an empty intersection. The result is $\operatorname{cl}_{M_j} W_j$.
+
+Initially this holds by the roots, since every full column spans. When $x$ leaves its original column $k$ for the first time, that column's previous intersection contains $x$. The new witness has deleted $x$ from an independent set, so its closure excludes $x$. The rank of the intersection drops by at least one. It still contains all remaining unreached originals, an independent set of size exactly one less than the previous rank. This proves the invariant. The Lean lemma \texttt{exposed} uses the equivalent statement for a single element outside the intersection.
+
+\textbf{Obstructions.} Write $D_j$ for the union of the actual contents of column $j$ at nodes distinguished by $j$. Before a first visit this is empty. On the first visit there are at most $r-1$ entries. Each subsequent visit adds at most one new occurrence. To see this, follow the path to the current node. If $j$ was previously distinguished on this path, its contents then were recorded, and only one occurrence entered it before the present visit. If it was never distinguished on this path, its contents just after the new departure are a subset of the originals. The first visit anywhere to an originally full column recorded all originals except one. For an initially short column the root already recorded all originals. Both cases give at most one new occurrence.
+
+There are at most $r-s_j$ visits to column $j$. Each visit is either an initial root for a short column or the removal of a distinct original occurrence of $j$. For $r\ge1$ this gives \[
+|D_j|\le r-1+\max(0,r-s_j-1)\le 2r-2. \tag{2}
+\] The first visit to a full column excludes the departing occurrence. Counting all its original positions instead would lose one in the final bound.
+
+A row $i$ can occur among the $D_j$ in at most $2r-t_i$ columns. There are at most $r$ original locations, plus at most $r-t_i$ reached occurrences, each with just one recorded destination across the whole search.
+
+\section{Level comparison}
+
+If $t_i>s_j$, then row $i$ occurs in $D_j$. Otherwise every unreached occurrence of this row would be in every closure at $j$, since any one outside would give either an increase or a new edge. Their independence contradicts the rank $s_j$ of the intersection.
+
+If (1) holds, summing over integer levels gives $0\le a<r$ such that \[
+I=\{i:t_i>a\},\qquad J=\{j:s_j\le a\},\qquad |I|+|J|\ge m+1.
+\] Both sets are nonempty. Every pair in $I\times J$ requires an obstruction. In any column of $J$, (2) gives $|I|\le 2r-2$. In any row of $I$ we have $|J|\le 2r-t_i\le 2r-1$. So $m+1\le4r-3$, contrary to the hypothesis. The rank-zero conclusion is immediate.
+
+Starting empty, every search increases the number of assigned occurrences until the array is complete. Each search uses at most $m+mr$ nodes, each with a polynomial scan of the occurrences and independence queries. The formalization instead starts at a maximum assignment, so an increase is impossible. It retains the witnesses needed for every element outside each span and proves the counting bounds on their records.
+
+\section{Lifting the square}
+
+Contract $K$ and write $r=n-|K|$. The width assumption is $4r\le n+3$. Apply the rectangular theorem to the $n$ residual bases. Exactly $|K|$ cells remain empty in every row and column. Their bipartite graph splits into $|K|$ perfect matchings. Use one common element on each matching and undo contraction. This part reuses the common-set construction from the earlier Cosecant proof.
+
+\section{Scope and comparison}
+
+The earlier rectangular paper gives width $36r$ through continuous profiles and permission selection. The new proof uses actual vacancy transfers, with a direct counting argument. The generalized partial-coloring problem appears in Arndt, Moseley, Pruhs and Zlatin, §6.1~\cite{a2508.19473}. For vector spaces in certain characteristics Ercan~\cite{a2612.11136} gives a better width and online placement.
+
+\par\bigskip
+\section*{Part B. Separating marked entries}
+\setcounter{section}{0}
+\renewcommand{\theHsection}{B.\arabic{section}}
+\section{Statement}
+
+Take $n$ bases of a common rank-$r$ matroid, $n\ge1$. Write $r(X)$ for the rank of $X$. Treat every occurrence as distinct and retain repetitions as parallel copies. In each of the $n$ input rows mark any at most $k$ occurrences. If \[
+n\ge 15k,
+\] there is a partition of \textbf{all} occurrences into $n$ bases with the following property. For every row, all its marked occurrences go to different bases. One can also ensure at most $2k-1$ marks in each basis when $k\ge1$. The rank $r$ is unrestricted. The construction uses polynomially many rank queries.
+
+In the square $r=n$, this separates any $\lfloor n/15\rfloor$ prescribed entries in every row simultaneously. The other entries are used exactly once too. Two of them from the same row, or a marked and an unmarked entry from the same row, can still occur together. Rota asks to separate each whole row. In particular this result does not imply a single output basis is rainbow.
+
+The main idea is to allow all unmarked entries to move. We use a small fixed group of columns to receive marks from a crowded column. Previous visits to that column tell us which unmarked entries are free to travel back. The order of visits matters in this argument.
+
+\section{Exchange with exclusions}
+
+For bases $B,D$ select allowed subsets $P\subseteq B$ and $Q\subseteq D$. We allow the bases to overlap and regard common elements as fixed on both sides. Suppose \[
+r((B\setminus P)\cup(D\setminus Q))<r. \tag{1}
+\] Then one can interchange nonempty subsets of $P$ and $Q$ preserving both bases.
+
+Indeed let $F$ be the closure of the union in (1). For each element of $B$ outside $F$, draw arrows to all members outside $F$ of its fundamental support on $D$, and conversely from $D$ to $B$. Both bases have such elements and each has an outgoing arrow because its support spans it. Take a shortest directed cycle. For each incoming element the only departing one in its support is the next element of the cycle, as another would give a shorter cycle. In either basis contract the elements off the cycle. Each incoming element then becomes parallel to the next departing one, since it was spanned using that element and was independent of the basis minus it. The two simultaneous replacements preserve both bases. One can find the supports and shortest cycle in polynomial time. Compare the cycle argument in the earlier multiple exchange note.
+
+In particular, if the marks are already separated by row, they can be balanced without undoing separation. Let $B$ be a heaviest column of mark count $c\ge2k$ and $D$ a lightest column of count $d$. Then $d\le k-1$ since the total is at most $nk$ and $c>k$. In $B$ choose $d+1$ marks whose rows have no mark in $D$. At most $d$ are ineligible. Let $P$ consist of the chosen marks and $Q$ of all unmarked entries of $D$. The union in (1) has at most $r-1$ elements. Make the exchange. Both new counts are below $c$ since $D$ now has at most $2d+1$ marks. Separation is preserved. For polynomial time, the sum of squares of the counts drops strictly, as the transfer size is between $1$ and $d+1<c-d$. Repeat to get the bound $2k-1$.
+
+\section{One vacancy and its witnesses}
+
+Take $k\ge1$. Add the prescribed marks one at a time. Initially the input bases form a valid partition. Just before adding a new mark, balance as above. Remove its occurrence $x$ and mark it. We have one vacancy in the column that held $x$. The other entries have their \textbf{home} columns from this partial assignment. We use \[
+b=5k,\qquad a=n-7k,\qquad p=2k-1.
+\] Fix any set $R$ of $b$ reserve columns. Each home column has at most $p$ marks. The numbers satisfy \[
+a=n-2k-b,\qquad a\ge p+2n/5,\qquad a\ge 1+2n/5. \tag{2}
+\]
+
+Construct a tree of actual partial assignments in \textbf{breadth-first order}. Each node has $x$ in hand, one column short by one and all others bases. All columns are independent, and every row's assigned marks occupy distinct columns. The witness of a node is the closure $Y$ of its short column $C$. We keep at most $a$ marks in that short column. A full column may have more. The partial assignment just constructed is the root.
+
+At a node an occurrence outside $Y$ may fill the vacancy if it is unmarked or its row has no mark in $C$. If $x$ qualifies we finish this insertion. Otherwise for each eligible assigned occurrence $z$ which has never labelled an edge \textbf{anywhere in the tree}, create one child. Move $z$ from its home $B$ to $C$, making $B$ short. Label the edge by $z$. Before recording the new node, lighten $B$ if necessary by §4. Each alternative starts with the same parent assignment.
+
+Call an occurrence reached once it labels an edge. The extra exchanges in §4 will use only previously reached occurrences. Thus an unreached assigned occurrence is still at home, and a member of an earlier node's assignment never changes retroactively. For precision, create each child and record its witness before making its label available for use in any extra exchanges. All children of a node are made before expanding the next node, and the queue is first in, first out. In particular every witness of depth less than that of the node currently being expanded has been fully processed.
+
+Here are two observations that apply during the construction.
+
+\begin{itemize}
+\tightlist
+\item
+  At a fixed column $B$, intersect any initial segment of its witnesses in order of creation. The result is the closure of its home entries except those labelling the corresponding departures from $B$. For a root at $B$ the starting closure is that of its $r-1$ home entries. For another column it is the whole matroid. Each new witness omits its departing label $z$ by independence before removal and the requirement in §4. All earlier witnesses contain $z$, since it was then unreached. Thus each witness drops the intersection rank by at least one. All remaining home entries are still present up to that step, so the rank drop is exactly one and the assertion follows. The fully processed witnesses at $B$ form such an initial segment.
+\item
+  Every currently unreached unmarked occurrence lies in \textbf{every fully processed witness}. Otherwise it would have been eligible and would already have been reached.
+\end{itemize}
+
+\section{Lightening a crowded child}
+
+The parent is at depth $h$. Just after moving $z$, suppose the new short column $B$ has $t>a$ marks. Temporarily consider the old full basis $B^+$ at that column, including $z$. Let $D$ be a lightest reserve column after the move. Its mark count satisfies $d\le nk/b=n/5$, so $D\ne B$ and $D$ is full. We allow $D$ to be the previous vacancy column, even when $z$ is now there.
+
+We claim that every home entry of $B$ whose departure witness is \textbf{not yet fully processed} is present in $B^+$. Here this includes home entries with no departure yet. To see this, an original entry lost on the path before the move either left by an ordinary tree edge at $B$ or by an extra exchange. In the first case the corresponding node is a strict ancestor of the parent, since the parent's short column is different from $B$. Thus its depth is below $h$. In the second case the entry was already reached before that exchange. If the exchange was made when creating a node of depth less than $h$, the entry's own witness has depth less than $h$ by breadth-first order. The only other possibility is an exchange in the creation of the parent itself. There $B$ could only have been the receiving reserve column, since its role differs from the parent's short column. Such a receiver finishes with at most $2n/5+1\le a$ marks, as shown below. Taking $z$ out of it cannot increase this count. This last possibility contradicts $t>a$.
+
+By the two observations in §3 all still unreached unmarked entries, including ones in $D$, are therefore spanned by \textbf{home entries of $B$ still in $B^+$}. This is why the argument does not pay for every unmarked entry separately.
+
+In $B^+$ choose $d+1$ marks in the short column after removal of $z$ that are not home entries of $B$ and whose rows have no mark in $D$. There are at least $t-p-d\ge d+1$ by (2). These form $P$. Let $Q$ consist of the previously reached unmarked entries of $D$, excluding $z$. In the union of (1), $B^+\setminus P$ has rank $r-d-1$. The omitted permissions on the $D$ side contribute at most $d$ more rank. Indeed all unreached unmarked entries are spanned by the home entries just identified, $z$ is in $B^+\setminus P$ itself, and only the $d$ marks of $D$ remain to count. This proves (1).
+
+Exchange as in §2, keeping $z$ fixed in both bases if it belongs to both. Remove the temporary $z$ from $B^+$ again. This is an operation on the actual child assignment because no exchanged element was $z$. The short column remains independent, and its new closure still excludes $z$. It has lost at least one mark. It started with at most $a+1$ since in the parent every full column has at most $a+1$ marks. The receiving column $D$ has at most $2d+1\le a$, as promised. The exchange moves only reached entries, and the choice of rows and the unmarked returns preserve separation. By induction every full column has at most $a+1$ marks, since filling a vacancy adds at most one to a short column of count at most $a$.
+
+\section{The contradiction}
+
+Suppose the search finishes without placing $x$. Write $U_i$ for the unreached members of input row $i$, including $x$ in its row. Write $W_j$ for the unreached home entries of column $j$, and $F_j=\operatorname{cl}(W_j)$. All these $U_i,W_j$ are independent. Hence \[
+\sum_i r(U_i)=1+\sum_j r(W_j). \tag{3}
+\] At every witness, at most $a$ of the sets $U_i$ can fail to be contained in it. Indeed any unreached member outside the witness must be a mark whose row already has a mark in the short column.
+
+For each row, at most $k$ columns were homes of marks, and at most $k$ columns are destinations of marks of that row in ordinary tree edges, since each such edge has a distinct label. The extra exchanges put marks only into the $b$ reserve columns. At each of the remaining at least $n-2k-b=a$ columns, no mark of that row ever appears. Thus every witness there contains $U_i$, and §3 gives $U_i\subseteq F_j$ at all those columns.
+
+Here is the rank argument to finish. Choose $F=F_j$ of minimum rank $s$. The successive intersections at that column give a chain $E=L_0\supset L_1\supset\cdots\supset L_{r-s}=F$ with one rank lost per step, and witness $Y_l$ at step $l$. For any set $A$ define \[
+P(A)=\{l:r(A\cup L_l)=r(A\cup L_{l-1})\},
+ \qquad |P(A)|=r(A\cup F)-s.
+\] The count follows by telescoping, and $P$ increases by inclusion on enlarging the closure of $A$. Set $w(A)=0$ if $r(A)\le s$, and $w(A)=(r(A)-s)/|P(A)|$ otherwise. This too is nondecreasing. The denominator is the positive numerator plus $r(A\cup F)-r(A)$, which is nonincreasing by submodularity.
+
+For any $l$, membership in $P(U_i)$ implies $U_i\not\subseteq Y_l$, since $Y_l$ contains $L_l$ and misses an element of $L_{l-1}$. Thus at most $a$ rows contribute to the sum of weights at this step. If there is a positive contribution, take one row of largest such weight. Its span is contained in at least $a$ of the $F_j$. All those $W_j$ have $l\in P(W_j)$ and at least that weight. Therefore \[
+\sum_{i:l\in P(U_i)}w(U_i)
+        \le \sum_{j:l\in P(W_j)}w(W_j).
+\] Sum over the steps to obtain $\sum_i(r(U_i)-s)_+\le\sum_j(r(W_j)-s)$, contradicting (3). The insertion succeeds. Repeat and rebalance one last time. At most $nr$ marks are added, each search has at most $nr$ nodes and all the operations take polynomially many rank queries.
+
+\section{Where the argument spends freedom}
+
+Each unmarked entry outside a vacancy's closure can move there, regardless of its row. This ensures that the unmarked entries left out of the search are spanned by the home entries retained at \textbf{every} column. In the square with all entries marked this freedom disappears. Even the rank comparison would need a different estimate, since a row could already occupy almost every column.
+
+\section{Finite checks}
+
+The checker completed 34 instances, including eight using the Vámos matroid. It tested 2,640 ordinary mark insertions, of which 1,422 required a vacancy move, and separately ran two deliberately long searches. Across the tests there were 1,648 returns to a column on a path, 47,025 row-column checks and 2,459 exchanges including 26 involving more than one entry each way.
+
+For the two long searches it uses a triangular binary basis in each row and column. A vacancy first moves along successive coordinate directions and repeatedly returns to the same column. Two marks at a preceding position keep a pending pair from being used earlier. The test continues after an available augmentation, ignoring the hand during that continuation. It reaches depth 86 and forces six uses of §4 across the two tests. These are checks of the mechanism. They do not establish that such a long path is necessary, or certify the general argument.
+
+\par\bigskip
+\section*{Part C. A capacity bound}
+\setcounter{section}{0}
+\renewcommand{\theHsection}{C.\arabic{section}}
+\section{Statement}
+
+Suppose $m$ input bases of rank $r$ in one matroid are given. Retain disjoint occurrences, creating parallel copies as necessary. Let $c$ be a positive integer. There is a partition into $m$ bases, each taking at most $c$ entries per input row, if \[
+\left\lfloor\frac{r-1}{c}\right\rfloor+
+         \left\lfloor\frac{2r-1}{c}\right\rfloor\le m.               \tag{1}
+\] In fact the search below augments \textbf{any} unfinished independent assignment obeying the caps, moving assigned entries when necessary.
+
+In the square $r=m=n$ condition (1) holds for $c=3$. Every input row therefore meets at least $\lceil n/3\rceil$ output bases and every output basis meets at least $\lceil n/3\rceil$ input rows. No limit on the field, the overlaps or the girth is needed. Independence still prevents parallel entries from appearing together. The cap concerns the source rows. For $c=1$ the earlier count improves the sufficient width by one.
+
+\section{Search and proof}
+
+We may assume $1\le c<r$. Each partial assignment consists of $m$ independent columns, each using at most $c$ entries per row. An assigned occurrence has its current column as its fixed home during this search. Store a root for each short column. At a node with distinguished short column $j$ let $Y$ be its closure. An occurrence can enter if it is outside $Y$ and its row occurs fewer than $c$ times in the column. An unused such occurrence finishes the augmentation. For every assigned such occurrence that has never labelled an edge in this forest, create a child by moving it into $j$ from its home. Its former home is the new distinguished column.
+
+Alternatives start separately from their parent. The distinctness of the edge labels ensures that each moved occurrence is still at home when needed. In particular the procedure is legal on returns to the same column. The number of nodes is at most $m+mr$ and polynomially many independence queries suffice.
+
+If a search fails, write $U_i$ for all unlabelled entries in input row $i$, including unused ones, and $W_j$ for the unlabelled original entries in output column $j$. Put $F_j=\operatorname{cl}(W_j)$. These two families of sets are independent member by member and \[
+\sum_i r(U_i)-\sum_j r(W_j)=\#\{\text{unused}\}>0.
+\] At each visit to $j$, all $U_i$ with room in that column lie in the visit closure. There are at most $a=\lfloor(r-1)/c\rfloor$ exceptions. Intersecting the closures at $j$ gives $F_j$. Indeed each departure drops the intersection rank by at least one because the departing original belonged to all prior visits but is absent from the new closure by independence. The unlabelled originals stay, so the rank drops are exact. The root at a short column accounts for its initial shortfall.
+
+For a fixed nonempty $U_i$, count the original placements of its row and all destinations of labels of that row with multiplicity. There are at most $r+(r-|U_i|)\le 2r-1$ credits. Each column where the row is ever at capacity on a visit uses at least $c$ of those credits, since every occupant is either an original entry or the label of an edge with that destination. Credits at distinct columns are disjoint. Thus $U_i\subseteq F_j$ for at least $m-\lfloor(2r-1)/c\rfloor\ge a$ columns.
+
+The rank comparison now gives $\sum_i r(U_i)\le\sum_j r(W_j)$. For clarity, use a column of minimum rank $s$ among the $F_j$. Its visit intersections give a rank chain down to $F_j$, using an intermediate extension of the root span at each initial step if the root was short by several entries. Every step has a witness excluding at most $a$ of the $U_i$, and each positive-rank $U_i$ lies in at least $a$ final flats. These are precisely the two hypotheses of the comparison. This contradiction proves augmentation. Repeating from the empty state proves the statement.
+
+\section{The obstruction in this count}
+
+For $c=2$ in a square the first summand in (1) is about $n/2$ and the second can be $n-1$. A row that begins below capacity at a column can block a later visit after another entry of the same row arrives. The estimate includes the destinations to account for this. A bound counting only the initial doubles would miss those later visits.
+
+\section{Checks}
+
+The checker completed 720 instances in the claimed range, including 240 squares with cap three and 48 instances on the Vámos matroid. It also completed 192 trials below the sufficient width. In all 912 runs together there were 70,333 visits, including 307 returns, and 53 occasions when a visited row had reached capacity despite having started below capacity there. At least one chosen augmentation returned to a column. The success of trials at cap two in squares is not a proof that this always works.
+
+\par\bigskip
+\section*{Part D. Positive omissions for every label}
+\setcounter{section}{0}
+\renewcommand{\theHsection}{D.\arabic{section}}
+\section{Result}
+
+Let $b\ge2$ and $k\ge1$ be integers. Take $n$ bases of a common rank-$n$ matroid, one per row. Treat each parallel class on the input as one label and distinguish the occurrences of that label. Suppose that
+
+\begin{itemize}
+\tightlist
+\item
+  every $n-k$ distinct labels are independent,
+\item
+  each label is absent from at least $n/b$ rows, and
+\item
+  $n\ge10^{18} b^4 k$.
+\end{itemize}
+
+Then one can permute each row so that every column is a basis.
+
+In particular, for any fixed positive fraction of rows omitting each label, the allowed shortfall in circuit size is linear in rank. The coefficient here is very small. One may also let the fraction decrease. The proof does not treat a label repeated in every row or arbitrary short circuits.
+
+Call an array of row permutations \textbf{proper} if each column has distinct labels. We will only change free cells, leaving certain fixed cells untouched. For a proper column use its set of labels for all rank tests.
+
+Here and below write \[
+N=n^2,\qquad u=\frac1{10^6 b^4},\qquad L=10^8 b^4,
+   \qquad l=100b^2,\qquad H=2k.
+\] For proper columns $A,B$, connect equal labels across the two columns and pair entries along each row. The components are paths and cycles. A path connects one exclusive label of $A$ to one exclusive label of $B$. Interchanging the column colours on the path swaps entries within its rows, changing just the two endpoint labels in the column sets. For a given column pair the paths are disjoint in rows and their lengths, measured in rows, sum to at most $n$. A path is available if it avoids fixed cells.
+
+We first produce fixed cells and an initial proper array. We then repair one unit of rank at a time. Every repair has three possible tasks. A column missing many labels from its span can be repaired directly. Otherwise we try changing one entry at a target, possibly damaging other columns. Multiple options at the same damaged column can be used together. A step improving a column of deficit $d$ is paid for at a cost of order $\sqrt{k/d}$. This last point lets us retain enough of the initial omissions through the entire construction.
+
+\section{Fixed cells and a supply of exterior labels}
+
+Divide the rows into sets $A,B$ of sizes differing by at most one so that in each half every label is absent from at least a $1/(2b)$ fraction of its rows. For example, assign rows by independent fair coins, conditioning on the required size of $A$. Before conditioning, for each label the number of rows omitting it on each side is a binomial with mean at least $n/(2b)$. The probability of a count below $n/(3b)$ is at most $\exp(-n/(36b))$ by the binomial lower tail. There are at most $N$ labels, and the probability of the size event is at least $1/(n+1)$. Thus a choice exists.
+
+Use the opposite halves construction with $10^6 b^2$ in place of $80$. Here are the details. Work on the occurrence matroid. For each side $A$ start with $F_A$ the whole ground set, and maintain a basis of the contraction by $F_A$ in each row of $B$. Call the pooled selections $W_A$. Let $S_A$ be all entries of $A$ lying in $F_A$ and outside $W_B$. While possible on either side shrink $F_A$ to a proper subflat $J$ of rank at least $n-k$ with \[
+|S_A\setminus J|<10^6 b^2 n(r(F_A)-r(J)).
+\] The old selections stay independent in the new contraction, so extend them in each supplying row. There are at most $2k$ changes. On each side \[
+|A|n-|S_A|\le (10^6 b^2+1)nk.                           \tag{1}
+\]
+
+For the first $|B|$ columns, place the selections $W_A$ as one projection basis per column, without repeating a row in a column. Use the rectangular theorem (Part A) since the rank is at most $k$ and $|B|\ge4k-3$. Place nothing for rank zero. Use $W_B$ in the other columns in the same way. Fix these cells. There are at most $k$ per row and column and no two fixed labels agree within a column. Each member of $S_A$ is free, and so is its row in every first-group target. All assertions for this group also apply with the roles reversed.
+
+In particular, suppose the intersection $K$ of some target closures at a first-group column $X$ has rank at most $n-h$, where $1\le h\le H$. It contains the fixed projection basis at $X$, so \[
+r(F_A\cap K)\le r(F_A)-h .
+\] If that intersection with $F_A$ has rank at least $n-k$, the stopping condition gives at least $10^6 b^2 nh$ members of $S_A$ outside $K$. Otherwise the intersection has fewer than $n$ distinct labels. Every $n$ labels omit at least $|A|n/(2b)$ occurrences on this side, so (1) again gives the same lower bound.
+
+\section{An initial array and its joint omissions}
+
+Temporarily ignore the fixed cells. Colour the labels with $16b$ auxiliary colours so that no row contains more than $n/(8b)$ entries of any colour. Independent uniform choices work with positive probability by the binomial upper tail and a union bound over the $16bn$ tests.
+
+For each ordered pair of colours, including equal colours, set aside \[
+\left\lfloor\frac n{1024 b^3}\right\rfloor
+\] columns, all disjoint. Fill these columns in order, omitting both specified colours from each. At most $n/(4b)$ columns in total are set aside. In the available row-label graph all row degrees are at least $n-n/(2b)$ after excluding the forbidden colours and earlier uses. The maximum label degree is at most $n-n/b$. Counting edges from any row set gives Hall's condition. After filling the reserved columns the maximum degree of the unused graph is the remaining row degree. Bipartite edge colouring completes a proper array $G_0$.
+
+For every pair of distinct labels, at least $n/(2048 b^3)$ columns of $G_0$ omit both. Use \[
+I(G)=\sum_C |C(G)\setminus C(G_0)|
+\] where $C(G)$ is the set of labels in column $C$. For any disjoint pairs of labels, the number of their joint omissions summed over the pairs drops by at most $I(G)$, since each lost omission needs a new membership of one of its endpoints.
+
+\subsection{Inserting the fixed cells}
+
+Insert the prescriptions one at a time. Swap the requested entry into place in its row. This avoids earlier prescriptions and creates at most two units of total shortfall in the numbers of distinct labels. Regard the new cell as fixed as well. The following operation repairs at least one such unit with at most three new column-label memberships. It works before properness has been restored.
+
+Take a free member of a duplicated label $x$ in a column $X$, say in row $i$. Such a free member exists since the fixed labels are distinct. Choose a column $D$ omitting $x$ with its entry $z$ at $i$ free. There are at least $n/b-k$ choices. If $z$ is absent from $X$, a swap suffices. Otherwise suppose this fails for every choice and seek a third column $E$ omitting $z$.
+
+For each pair $X,E$ pair occurrences of each label across the two columns up to the smaller multiplicity, in any fixed way. Together with the row pairs this still gives disjoint paths and cycles, with paths joining excess labels of one side to excess labels of the other. For each $z$ absent from $E$ choose one path starting at $z$ in $X$. We want the path to avoid row $i$ and all fixed cells. For fixed $E$ the different choices of $D$ have different $z$, so at most $1+2k$ choices fail this test. There are at least $(n/b-k)n/b$ candidate pairs $D,E$ before the test. They have $E\ne D,X$. Thus some pair works.
+
+Swap $x,z$ in row $i$ and switch the path. The changes of multiplicities are $x$ to $w$ in $X$, $z$ to $x$ in $D$, and $w$ to $z$ in $E$, where $w$ is the other endpoint. Column $X$ loses no distinct label and $D$ does not decrease its count. If $w$ was present in $X$, it was repeated in $E$ by the excess rule, so $E$ gains a distinct label. Otherwise $X$ gains one and $E$ does not lose. This proves the repair assertion.
+
+We obtain a proper array respecting every prescription with \[
+I\le 8nk .                                \tag{2}
+\] Indeed each insertion costs at most two new memberships in the initial swap and at most six in the subsequent repairs. The temporary omission exclusions have no further force.
+
+\section{Direct repair when the closure misses many occurrences}
+
+\textbf{Lemma.} Suppose $G$ is proper with the fixed cells, $I(G)\le uN$, and at most $6k+5$ other columns are forbidden. If a column $A$ has rank $n-1$ and its closure misses at least $N/(2b)$ occurrences, there is a repair raising it to rank $n$ with no other rank decreased. The repair uses at most four available path switches, each of length at most $L$. It avoids the forbidden columns.
+
+Here is the count, to specify the length restriction and the parameters. A deficient proper column has fewer than $k$ coloops in its restriction, since it contains a circuit of size at least $n-k+1$. For a basis $B$ and an external label $a$ there are at most $k$ positions $z$ with $a\in\operatorname{cl}(B-z)$, by the fundamental circuit size. Call a path active from a deficient column when the outgoing label is not a coloop and the incoming one is exterior to its closure. This raises rank by one.
+
+Suppose the lemma fails. By averaging the exterior occurrences and discarding forbidden columns, some other column $B$ admits $t\ge n/(4b)$ available active paths from $A$ of length at most $L$. We lose at most $2k$ paths to marks, $k$ to coloops and $n/L$ to length in the column pair. The partner $B$ must be a basis. Otherwise one of these paths loses a noncoloop there and proves the lemma. Each such switch therefore sends the defect to $B$. Write the endpoint pairs as $(a_i,b_i)$ in $A,B$, the paths as $P_i$, and the resulting columns and closure as \[
+A_i=A-a_i+b_i,\qquad B_i=B-b_i+a_i,\qquad
+       H_i=\operatorname{cl}(B-b_i)=\operatorname{cl}(B_i).
+\] We have $r(A_i)=n$ and $r(B_i)=n-1$.
+
+By §3 some third column $C$ among the reserved columns outside the forbidden set omits both endpoints for at least $400bun$ of these pairs. Indeed the total number of joint omissions available in the reserved columns is at least \[
+nt/(2048b^3)-uN-(6k+7)n\ge100uN ,
+\] and there are at most $n/(4b)$ reserved columns.
+
+If $|C\setminus B|\ge t/2$ keep this orientation. Otherwise perform one transfer $P_i$ and reverse roles, using the new deficient $B_i$ and the new basis $A_i$. We can choose $i$ so that at most $k$ of the original $a_j$ belong to $H_i$. Each $a_j$ belongs to at most $k$ of the $H_i$, so this follows by averaging. Every other $P_j$ is still an available path, and all but at most $2k+1$ of the original paths are active in reverse. This counts the used path, the membership exceptions and the coloops in $B_i$. The new basis has distance at least $|A\setminus B|-|C\setminus B|-1\ge t/2-1$ from $C$. Neither the transfer nor the reversal changes $C$.
+
+Rename the current deficient column, basis and active paths $A,B,P_i$ and use the same notation for their transfers. As before, each transfer must move the defect, since we have used at most one preliminary switch. With $t$ now denoting the retained count and $d=|C\setminus B|$ we have $t,d\ge n/(16b)$. Among the surviving pairs omitted by $C$ use paths $R_x$ from $a_x$ in $A$ to $y_x$ in $C$, discarding those meeting fixed cells or longer than $L$. At least $w\ge300bun$ remain since the combined losses are at most $4k+1+n/L$. In particular $b_x\ne y_x$.
+
+After switch $P_i$ take all available active paths $Q_{ij}$ from $B_i$ to $C$ of length at most $L$. Write $c_{ij}$ for their endpoints in $C$. The total number $S$ satisfies \[
+S\ge(t-k)d-(3k+n/L)t\ge .99td,\qquad
+          \#\{j\text{ at }i\}\le d+1 .
+\] Indeed each label of $C\setminus B$ misses at least $t-k$ of the $H_i$. For a fixed $i$ the other losses come from marks, coloops and long paths. As $S>kt$, the same coloop argument forces $C$ to be a basis. Each second switch transfers the defect to $C_{ij}=C-c_{ij}+z_{ij}$ with closure $\operatorname{cl}(C-c_{ij})$, where $z_{ij}$ is the outgoing label of $B_i$.
+
+Count triples $(i,j,x)$ as in the three-column count. The following entries bound the numbers discarded.
+
+{\def\LTcaptype{table} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.4286}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5714}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Event
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Upper bound
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+$P_i$ and $R_x$ meet in a row & $n(d+1)$ \\
+$Q_{ij}$ and $R_x$ meet in a row & $nt$ \\
+$y_x=b_i$ & $S$ \\
+$a_x\in H_i$ & $kw(d+1)$ \\
+$b_x$ is a coloop of $B_i$ & $kS$ \\
+$a_x\in\operatorname{cl}(C-c_{ij})$ & $kwt$ \\
+$y_x$ is a coloop of $C_{ij}$ & $kS$ \\
+\end{longtable}
+}
+
+The first two bounds use row-disjointness within each path family, fixing $i$ for the second. The first also discards $i=x$. The others use distinct endpoints, the basis observation, or the coloop bound.
+
+For a remaining triple, just after $P_i$ the original $P_x$ works as an active path in reverse, from $B_i$ to $A_i$. After both switches $R_x$ still works from $C_{ij}$ to $A_i$. Indeed its rows have not changed, $a_x$ cannot enter $C_{ij}$ from $B_i$ since $a_x\notin B_i$, and $y_x$ cannot enter $A_i$ since $y_x\ne b_i$. Neither return can succeed by assumption. Thus \[
+b_x,y_x\in\operatorname{cl}(A_i-a_x).
+\] For fixed $x$, this is possible for at most $k$ distinct indices $i$. Each of those hyperplanes excludes $a_i$ since $A-a_x+b_i$ is a basis, while all the others include $a_i$. Hence $k+1$ such hyperplanes would have intersection of rank at most $n-k-1$, containing the $n-k-2$ remaining labels of $A$ and the two distinct external labels $b_x,y_x$. This contradicts the hypothesis on $n-k$ labels.
+
+There are therefore at most $kw(d+1)$ remaining triples. Adding the bounds gives \[
+(w-1-2k)S\le n(d+1+t)+kw(2(d+1)+t).
+\] After division by $wtd$ the left side exceeds $.9$ and the right side is below $.1$, using $t,d\ge n/(16b)$, $w\ge300bun$, $un\ge10^{12}k$. For example $(d+1+t)/(td)\le48b/n$, so the first contribution on the right is at most $48b/w$. This proves the lemma.
+
+\subsection{Difficult positions}
+
+In a basis column $B$ call an entry difficult if deleting it leaves a hyperplane missing fewer than $N/(2b)$ occurrences. At most $2k$ entries are difficult. Indeed at least $N/b$ occurrences have labels outside $B$. If $s>k$ positions are difficult, each such external occurrence misses at least $s-k$ of their hyperplanes, so \[
+(s-k)N/b\le sN/(2b).
+\] In a deficient column call its coloops difficult. If one label is lost and a new one inserted, keeping properness, a rank loss at a position that is not difficult can thus be repaired by this lemma. In this statement it is the label sets that matter, even when many cells have changed.
+
+\section{Routing a proposed entry using two helpers}
+
+Consider a group of proposals at distinct rows $i$ of one donor column $Y$ for a target $X$. They may come from different proper arrays with the same fixed cells. The column $Y$ is common to the arrays. In each proposal $y_i$ is free and exterior to its target span, and $x_i$ in the target is free. A common forbidden set $Z$ has at most $6k$ columns, excluding $X,Y$. Each proposing array differs from a common reference on at most $20480k$ whole columns.
+
+\textbf{Claim.} At least a fraction $1/(2b^2)$ of the proposals can use the same two helper columns $D,E$ outside $Z\cup\{X,Y\}$, with those two columns unchanged from the reference. Each resulting move changes one label at $X$, losing $x_i$ and gaining $y_i$. Each of $Y,D,E$ that changes loses just one label and gains one. For each receiver separately its lost labels are all different over the retained proposals that use it. Each move changes at most $l+1$ rows of any receiver.
+
+Choose $D,E$ independently uniformly. For one proposal require that $D$ omit $x_i$, that $d_i$ be free, and that both helpers be different, allowed, outside $X,Y$ and unchanged from the reference. Write $z=d_i$. Send $y_i$ to $X$, $x_i$ to $D$, $z$ to $Y$ in row $i$.
+
+If $z$ already occurred in the original $Y$, require that $E$ omit $z$. Take the original alternating path between $Y,E$ starting at $z$ in $Y$, and switch it as part of the same move. Require the path to miss all fixed cells and row $i$, and have length at most $l$. The label $z$ differs from $y_i$ by distinctness within row $i$. The other path endpoint $w$ is external to $Y$. The changes in the two label sets are then $y_i$ to $w$ at $Y$ and $w$ to $z$ at $E$. When $z$ was absent from $Y$, no path is needed. The complete move preserves properness in both cases.
+
+Before testing the path there are at least \[
+(n/b-21000k)^2
+\] choices for $D,E$, since each omission has at least $n/b$ choices. For each fixed $E$, as $D$ varies the $z$ are distinct and the proposed paths are row-disjoint. Thus the extra losses cost at most $n(2k+1+n/l)$ ordered pairs. At least $N/(2b^2)$ choices survive. Averaging proves the claimed fraction with common helpers. Since in the common $D$ all $d_i$ are distinct, the paths used between the common $Y,E$ have distinct endpoints as well. This proves the assertion on losses.
+
+The reason for using the path in the donor is that the auxiliary entry need not be absent from both the target and the donor. Even very large overlaps are permitted.
+
+\section{Families of alternatives}
+
+Fix rank requirements $r_C\le n$ for all columns. A family at a target $X$ consists of proper arrays with the prescribed cells, a common forbidden set $Z$ disjoint from $X$, and a parameter $1\le h\le H$. There are at most $h$ alternatives, at least one. Each meets all requirements off $Z\cup\{X\}$ and has target rank $r_X-1$. A repair takes one alternative to an array meeting every requirement off $Z$, never changing a forbidden column.
+
+Impose these conditions.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  The intersection of the target closures has rank at most $n-h$. At $h=H$ require moreover $H$ alternatives ordered so that each closure misses an occurrence in all preceding closures. Thus the intersection of any $s$ of them has rank at most $n-s$.
+\item
+  At $h<H$ the targets agree except in at most $256b^2h$ rows.
+\item
+  $|Z|\le3h$.
+\end{enumerate}
+
+Call an entry active in the target if its deletion preserves the rank. Replacing it by an exterior entry raises rank. Replacing an inactive entry by an exterior entry preserves rank and the new closure misses the old entry. This follows by adding the exterior entry first, and using the old coloop property.
+
+For bookkeeping use \textbf{one unit} for a move of §5 followed, if desired, by direct repairs of §4 on at most three receivers. Also count a direct repair by itself as at most one unit. A unit touches at most 16 columns, changes at most $32L$ cells, and increases $I$ by at most 32, including at any complete move or path switch within the unit. Indeed the move of §5 uses a rotation and at most one path. The three direct repairs use at most twelve further paths using at most three columns per direct repair, each changing two label sets in one position each. The original array at the start of a unit is proper, and each complete move and each direct repair switch ends proper.
+
+Use the distance \[
+\Delta(P,Q)=\max\left\{
+ \frac{\#\{\text{columns differing in at least one cell}\}}{16},
+ \frac{\#\{\text{differing cells}\}}{32L}
+ \right\}.
+\] This satisfies the triangle inequality. In particular a unit has distance at most one.
+
+\subsection{A large set of proposals}
+
+Fix a reference proper array with the same prescribed cells. For the induction we will have at most $20480k$ changed columns and fewer than $.001n$ changed cells in any alternative relative to this reference. We now show there are at least \[
+800000 b^2 n h                         \tag{3}
+\] distinct free occurrences, each with a chosen witnessing alternative, exterior to the target closure there and in a free row of the target. Their reference columns are outside $Z\cup\{X\}$. When $h<H$, their target entries agree across all alternatives. When $h=H$, require instead that each is proposed at an active row of its witness.
+
+For $h<H$ use the supply in §2, removing at most $(256b^2h+3h+1)n$ occurrences by the exclusions. For $h=H$ consider a first-group target and suppose fewer than $10^6 b^2 nH$ members of $S_A$ have an active exterior witness. Remove them. By (1) fewer than $N/(1000b^2)$ entries of the side are missing in total, including the earlier restrictions on $S_A$.
+
+At most $16n/(1000b)$ rows retain fewer than $n-n/(16b)$ entries. We can greedily find $g=2k+1$ disjoint pairs of the other rows with at least $n$ distinct retained labels per pair. Indeed take a still available row and let $T$ be its original $n$ labels. Across the whole side at least $|A|n/(2b)$ original entries are outside $T$. Discarding the short rows, the at most $4k$ used rows, the chosen row and the losses in the retained sets still leaves more than $|A|n/(16b)$ entries outside $T$. Some partner has at least $n/(16b)$ such entries.
+
+In each pair choose $n-k$ distinct retained labels. They can lie together in at most $k$ of the closures by the ordering in condition 1. But each alternative has fewer than $k$ inactive rows, so its closure contains all the chosen labels in at least $g-k+1$ pairs, by the definition of the retained occurrences. This would give $2k(g-k+1)\le kg$, impossible. Removing the forbidden reference columns and $X$ proves (3).
+
+\subsection{Using a group of proposals}
+
+Consider witnesses offering a common donor $Y$ at distinct rows, with $Y$ unchanged among them. Use the common helpers of §5. If all retained proposals are active and there are more than $6k$, some one loses no difficult position in any receiver. Apply §4 successively to any losses while avoiding $Z,X$ and the other receivers. This costs at most one unit and repairs the family, provided the budget on $I$ in §7 holds.
+
+For the recursive case suppose the target entries in the proposed rows agree throughout, as when $h<H$ or all proposals use one witness. Suppose at least $4m$ proposals have survived the helper choice, where $1\le m\le H$. We will check the conditions for applying a previously established family assertion of parameter $m$ with budget $s$ units.
+
+First make each proposed move on its own alternative. Process receivers in the order $Y,D,E$. At each stage leave $X,Z$ and the other receivers untouched. Ignore a receiver already meeting its requirement. If it fails, its rank is one too small and its closure equals the closure of the original receiver minus its lost label. Indeed it has all the other original labels, and a drop of one requires the lost label to have been a coloop. The lost label is absent from the new closure. These labels are distinct across the proposals and the original receiver is common. Hence any $m$ failed receivers form an ordered family by their lost labels. Their row variation is at most $(l+1)m$.
+
+If $m$ proposals did not admit a repair at this stage within $s$ units, that family assertion would give a repair for one of them. So fewer than $m$ proposals need be discarded at any stage. Retain any one such repair for each surviving proposal. After the three stages at least $m$ proposals remain. An active one solves the problem. Otherwise take $m$ inactive ones. Now the target closures are ordered by their respective removed entries, which were common across the starting alternatives. Their variation is at most the earlier variation plus $m$ rows, since only the proposed row changed at $X$. Apply the family assertion at $X$ once more. The three receiver repairs and the return cost in total at most \[
+1+4s                                  \tag{4}
+\] units on the branch used. This does not charge for discarded alternatives.
+
+\section{Induction and restarts}
+
+Set \[
+d(h)=\min\{p\ge0:256^p h\ge H\},\qquad
+             T_p=16^{p+1}-1.
+\] We claim a repair within $T_p$ units for $p=d(h)$ if every alternative has distance at most $4T_p$ from a common proper reference with the same fixed cells and satisfies \[
+I+32T_p\le uN .                            \tag{5}
+\] The reference need not meet any rank requirements.
+
+Use outer induction on $p$. For $p\ge1$ put \[
+p'=\lfloor(p-1)/2\rfloor,\qquad v=\lceil H/256^{p'}\rceil,
+ \qquad B_0=1+4T_{p'} .
+\] At $p=0$ use $v=H$ and $B_0=1$. Put $B_j=1+4B_{j-1}$ up to $j=p$. Then $B_p\le T_p$ since for $p\ge1$, \[
+B_p+1\le4^{p+1}16^{p'+1}\le16^{p+1}.
+\] At fixed $p$ prove the claim for $d(h)=j$ in increasing order $j=0,\ldots,p$, with budget $B_j$, reference distance at most $5T_p-B_j$ and $I+32B_j\le uN$. For $p\ge2$ impose also \[
+|Z|\le3(U_p+p-j),
+             \qquad U_p=\lceil H/256^{p-1}\rceil-1.
+\] When $j=p$ this follows from $|Z|\le3h$, and the conditions of the outer claim suffice.
+
+Only $p$ attained as some $d(h)$ need be used. Then \[
+T_p\le128H,\qquad T_p v\le4352H.               \tag{6}
+\] For $p=1$ use $H\ge2$. For $p\ge2$ use $H>256^{p-1}$ in the first bound. In the second the factor $16^{p+1}/256^{\lfloor(p-1)/2\rfloor}$ is at most $4096$, and rounding costs at most $T_p$. The bounds also hold for zero. In particular $80T_p\le20480k$ columns and $160LT_p<.001n$ cells may have changed relative to the reference. These are the bounds used in §6.
+
+Take the occurrences of (3). Split them by whether their reference column differs in the chosen witness.
+
+\textbf{Many changed columns among the occurrences.} Suppose at least $400000 b^2nh$ occurrences in (3) have reference columns that differ in their respective witnesses. Some one witness has at least $400000 b^2n$ of these. Fewer than $.001n$ of them have actually changed cells. Hence some column $Y$ of this one witness has at least \[
+\frac{399999 b^2n}{80T_p}\ge 64 b^2 v
+\] proposals at distinct rows. These are in their reference positions, so avoid the forbidden columns. Restart with that one witness as the new reference.
+
+If $v=H$, at most $k-1$ proposals are inactive in this one target. Apply §5 to the active ones. More than $6k$ survive, giving a direct repair in one unit. If $v<H$, we have $p\ge3$. At least $4v$ proposals survive §5. Use (4) with $m=v$ and $s=T_{d(v)}$ from the outer induction, since $d(v)\le p'$. The following checks apply before each of the four possible calls.
+
+\begin{itemize}
+\tightlist
+\item
+  The receivers varied in at most $(l+1)v$ rows. The original target varies in at most $v$ rows after restarting.
+\item
+  The distance from the new reference is at most $1+3s\le4s$.
+\item
+  The forbidden set has size at most $3(U_p+p+1)\le3v$. Indeed for $x=H/256^{p-1}>1$ we have $U_p<x$ and $v\ge x\,256^{\lceil(p-1)/2\rceil}$.
+\item
+  The bound on $I$ is sufficient since $1+4s\le B_0\le B_j$ and each preceding unit increased $I$ by at most 32.
+\end{itemize}
+
+\textbf{Many unchanged columns among the occurrences.} Otherwise some common reference column $Y$ gives at least $400000 b^2h$ proposals at distinct rows with this column unchanged in every chosen witness. Use §5 with the existing reference. If $j=0$ then $h=H$, all proposals are active and we obtain a direct repair. If $j>0$, set $m=\min(256h,H)$. Then $d(m)=j-1$ and at least $4m$ proposals survive. Use (4) with $s=B_{j-1}$ by inner induction.
+
+\begin{itemize}
+\tightlist
+\item
+  Receiver variation is at most $(l+1)m$. The original target varies in at most $256b^2h+m\le256b^2m$ rows when $m<H$. When $m=H$ only ordering is needed.
+\item
+  The forbidden count increases by at most three. This fits $3m$ and also the extra bound when present since $j$ decreases by one.
+\item
+  The distance is at most $5T_p-B_j+1+3s=5T_p-s$ before a call. The same accounting gives $I+32s\le uN$ for that call.
+\end{itemize}
+
+This proves the induction. In particular the recursion can pay for both the change to a fresh reference and the repeated use of earlier stages.
+
+\section{Paying for the whole array}
+
+Start with the array of (2). While a column $X$ has deficit $a=n-r(X)>0$, raise its required rank by one and take the other requirements to be the current ranks. Start with just this array, itself as reference, empty forbidden set and $h=a$. This is allowed since $a\le k<H$ and the one target closure has rank $n-a$. Thus each step raises total rank and never decreases any column rank at the end of the step.
+
+For a given column a positive starting deficit $a$ occurs at most once when it is selected. Since $d(a)\ge1$ and $256^{d(a)-1}a<H$, \[
+T_{d(a)}\le256\sqrt{H/a},\qquad
+            \sum_{a=1}^k T_{d(a)}\le512\sqrt{Hk}<800k .
+\] Thus even including the full budget for the next repair, the total cost is at most $800nk$. The initial bound (2) gives \[
+8nk+32\cdot800nk\le uN .
+\] This verifies (5) at every use, including the prerequisite of §4 at each required direct repair. The process ends with every column a basis.
+
+\section{Numerical and path checks}
+
+The checker covers 245,772 cases of the bounds for the two induction depths and checks the total budget exactly by grouping equal costs. A first draft tried to use the joint omissions alone to lower-bound $d$ in §4. The numerical check failed for large $b$. The present proof uses the smaller set of reserved columns for averaging and the reversal when the third column is too similar to the basis. This restores the stated inequality.
+
+The path tests routed 13,210 proposals, including 5,176 using a path, with paths of up to 26 rows. They checked 1,008 fixed-cell insertions, including 19 repairs requiring paths after the direct choices were exhausted. Separate tests covered 502 paths with a repeated terminal label. These are small test arrays well below the numerical range. They check the operations and bounds, without verifying the entire proof.
+
+\par\bigskip
+\section*{Part E. Spread inputs}
+\setcounter{section}{0}
+\renewcommand{\theHsection}{E.\arabic{section}}
+\section{Result}
+
+For each $c>0$ there are $a(c)>0$ and $n_0(c)$ with the following property. Let $n\ge n_0(c)$ bases of a rank-$n$ matroid be given. Keep all occurrences separate and call their parallel classes labels. Suppose
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  every set of $n$ labels omits at least $cn^2$ occurrences over the entire input, and
+\item
+  every $n-k$ distinct labels are independent, where $1\le k\le a(c)n$.
+\end{enumerate}
+
+Then the rows can be permuted so that all columns are bases. There is no cap on the frequency of a single label.
+
+We prove the result along any sequence with $k=o(n)$ and fixed $c$. This suffices, since failure of the stated result would give counterexamples with $n\to\infty$ and $k/n\to0$ by taking $a=1/j$, $n_0=j$. Throughout decrease $c$ if necessary so $c\le1/10$. Use \[
+\alpha=c/100,\qquad \eta=\alpha^3/100,\qquad N=n^2 .
+\] A label is heavy if it occurs in more than $(1-\eta)n$ rows, and light otherwise. There are at most $(1-c)n/(1-\eta)<(1-90\alpha)n$ heavy labels by hypothesis 1. Thus every row and every column of distinct labels has at least $90\alpha n$ light entries.
+
+An array consists of permutations of the rows. It is proper if each column has distinct labels. A cell, including its occurrence, can be prescribed permanently. A free cell is one without such a prescription. The constants implicit in asymptotic notation may depend on $c$. We will change $O_c(nk)=o(N)$ cells in total. Individual rows and columns may change extensively.
+
+Here is the strategy.
+
+\begin{itemize}
+\tightlist
+\item
+  Start with a proper array mixing the light cells across all large sets of rows and columns. Also reserve groups of columns that omit designated light labels.
+\item
+  Prepare a small number of permanent prescriptions in the matroid, then install them in this array. A critical point is that a heavy label with many prescriptions will have \textbf{all} its occurrences prescribed.
+\item
+  If a desired exchange would repeat a heavy label, shift copies of it round a short cycle through light cells. For light labels use alternating paths. Several receivers may lose rank.
+\item
+  As in the earlier proof (Part D), collect many choices at one receiver. Either repair that receiver for almost all choices or use the failures as a new family of alternatives. The summed costs stay small enough to retain the initial mixing.
+\end{itemize}
+
+\section{An initial proper array}
+
+We will have positive constants $\lambda,\gamma$ depending only on $c$, an initial proper array $G_0$ and a partition of the light labels into a bounded number of classes with the following properties.
+
+\begin{itemize}
+\tightlist
+\item
+  Any two light labels are jointly absent in at least $\lambda n$ columns.
+\item
+  For each row $i$ and light label $v$, at least $\lambda n$ columns omit $v$ and have a light entry in row $i$. For each class the columns designated to omit that whole class can be the same across all its labels.
+\item
+  For any at least $10\alpha n$ rows and at least $10\alpha n$ columns, their rectangle has at least $\gamma N$ light cells.
+\end{itemize}
+
+\subsection{The reserved columns}
+
+Use $q=\lceil100/\eta\rceil$ classes of light labels with at most $\eta n/10$ members in any row per class. Independent uniform choices work by the binomial tail bound and a union bound over $nq$ tests. Reserve $\lfloor\eta n/(4q^2)\rfloor$ columns per ordered pair of classes, including equal pairs. Require both classes absent. In the columns for each pair designate at most $\alpha n$ rows per column to receive light entries, cycling over the rows so each row is designated at least a constant times $n$ in that group. This gives the first two properties for a suitable $\lambda>0$ if the reservations can be filled.
+
+Fill the reserved columns one by one. First meet the current designations greedily with unused incidences and distinct light labels outside the forbidden classes. This works since each row has at least $90\alpha n$ light entries. Now use the incidence graph on the other rows with the already matched labels, earlier uses and forbidden classes removed.
+
+A matching covering the remaining rows exists. Otherwise an obstructing row set has fewer neighbours than rows. Each row has lost at most $(\alpha+\eta)n$ possible labels in the exclusions, so the set contains more than $(1-\alpha-\eta)n$ rows whose original labels, with at most $(\alpha+\eta)n$ exceptions per row, lie in some single set of $n$ labels. This violates hypothesis 1. A matching covering every heavy label exists as well, since each has more eligible rows than the total number of heavy labels. Combine the two matchings to cover both requirements. In the union one can use either matching on cycles, the larger matching on paths with unequal sizes, and on each path with equal sizes choose the matching meeting the requirement on the side containing its endpoints.
+
+Write $d$ for the remaining row degree. It is at least $(1-\eta/4)n$. Every label degree remaining is at most $d$, since all heavy labels were used in every reserved column.
+
+\subsection{Completing with many light cells in large rectangles}
+
+The next argument concerns only the remaining incidence graph. We give the count because merely completing it by bipartite edge colouring need not guarantee the third property.
+
+First merge label vertices into at most $20n$ bins, keeping edges distinct. Each bin must have total degree at most $d$ and multiplicity at most $2\sqrt n$ at each row. For labels of degree greater than $\sqrt n$, use consecutive bins, starting a new bin when the next degree would overflow the current one. Consecutive bins then have combined degree greater than $d$ and each holds at most $\sqrt n$ labels. This uses fewer than $4n$ bins for large $n$. For the other labels use $10n$ fresh bins, greedily avoiding bins of load above $d-\sqrt n$ or with at least $\sqrt n$ entries already at any row of the label. The first rule excludes fewer than $3n$ bins. Each row excludes at most $\sqrt n$ by the second rule and there are at most $\sqrt n$ such rows. Complete to $m=20n$ bins with empty bins. Add $m-n$ extra rows filling the bin deficits by cycling over those rows. The total deficit is $(m-n)d$ and a bin has deficit at most $d<m-n$, so there are no new multiple edges within a row. This gives a $d$-regular bipartite multigraph with $m$ vertices per side. A proper edge colouring of this graph yields a valid completion in the original graph. Light or heavy status is always that of the actual edge before merging.
+
+Consider ordered decompositions into perfect matchings, using each of the $d$ remaining columns once. In a residual $s$-regular graph the count of matchings is at least $(s/e)^m$ by the doubly stochastic permanent bound. For example, apply Gurvits's bound~\cite{a1106.2844} to the multiplicity matrix divided by $s$ and use $(1-x)\log(1-x)\ge-x$.
+
+We also need an upper bound after restricting the allowed choices in some rows. Suppose the row degree bounds after restriction are $D_i$ with $\delta s\le D_i\le s$ for fixed $\delta>0$, and $s\ge n^{3/4}$. Then the log of the count is at most \[
+\sum_{i=1}^m(\log D_i-1)+o(n),                  \tag{1}
+\] uniformly. To see this, expose a uniform matching in random row order, as in Radhakrishnan's entropy proof, reviewed by Linial and Luria~\cite{a1106.0649}. If the count vanishes there is nothing to show. Give each row an independent uniform priority in $[0,1]$ and expose larger priorities first. Conditional on a fixed matching and priority $t$ at row $i$, the expected number of edges at that row still available is at most $tD_i+2\sqrt n$. Only edges to its own matched vertex can have availability probability above $t$. The entropy chain rule bounds the log count by the sum of expected log numbers of available choices. Jensen's inequality and integration give a bound per row of \[
+\int_0^1 \log(tD_i+2\sqrt n)\,dt=\log D_i-1+o(1).
+\] For smaller $s$ the bound $s^m$ suffices. Over all steps the log upper bound with no restrictions thus exceeds the summed log lower bound by $o(N)$.
+
+Fix $\lceil 10\alpha n\rceil$ original rows and $\lfloor5\alpha n\rfloor$ unreserved columns. Count decompositions in the order with these columns first. For any specified subset of at most $\gamma N$ cells of this rectangle, require all the other cells there to be heavy. At each of these early steps $s\ge(1-\eta/4-5\alpha)n$, and at every constrained row the number of allowed edges is at most $(1-90\alpha)n$. In (1) use $D_i=(1-50\alpha)s$ for such rows and $D_i=s$ elsewhere. This costs at least $50\alpha$ in the log per constrained cell, compared to the unrestricted upper bound. For small enough fixed $\gamma>0$ this loss is a positive constant times $N$, even after paying for all choices of the exceptional cells. Indeed their log count is at most $\gamma N\log(e/\gamma)+o(N)$. The choices of row and column sets have log count $O(n)$. Thus some decomposition avoids every such obstruction. Any rectangle of the stated sizes contains a tested subrectangle, since fewer than $\alpha n$ columns were reserved. This proves the third property.
+
+\subsection{Stability}
+
+In any array within $o(N)$ changed cells of $G_0$, even if temporarily improper, the following hold uniformly.
+
+\begin{itemize}
+\tightlist
+\item
+  Every rectangle as in the third property has at least $\gamma N/2$ light cells. This also holds for free light cells if only $o(N)$ cells are prescribed.
+\item
+  Outside a set of $o(n)$ exceptional light labels, every two light labels have at least $\lambda n/2$ joint omissions. Moreover, outside $o(n)$ exceptional rows and these exceptional labels, every pair $i,v$ as in the second property still has at least $\lambda n/2$ suitable columns, with a free cell in row $i$ if that row has $o(n)$ prescriptions.
+\end{itemize}
+
+Indeed mark exceptional any light label with at least $\lambda n/8$ new column memberships and any row with at least $\lambda n/8$ changed cells. Each changed cell charges at most one new membership. These exceptional sets can change with the array.
+
+\section{Implementing prescriptions with heavy labels}
+
+Here are the assumptions for this section. Prescriptions specify occurrences at cells, do not reuse any occurrence and have distinct labels within each column. There are $O_c(k)$ per row and column. For each heavy label either all its occurrences are prescribed or at most $\eta n$ of them are. We prove that there is a proper array implementing them within $O_c(nk)$ changed cells of a column permutation of $G_0$. Such a permutation leaves all three properties of §2 unchanged.
+
+\subsection{Insert all prescriptions}
+
+Permute the columns of $G_0$ so that for every label at most $\eta n$ of its old cells are prescribed cells. This concerns the locations of the old copies, regardless of the new occupants. To see existence take a uniform permutation. For a label the old copies occupy distinct columns, and for each occurrence there are at most $s=O_c(k)$ prescribed cells of its row. The probability at least $t=\lceil\eta n\rceil$ copies meet such cells is at most \[
+\binom nt\left(\frac{s}{n-t+1}\right)^t.
+\] A union bound over the labels suffices. Use the permuted $G_0$ as reference henceforth.
+
+In each row let $P$ be the prescribed positions and $Q$ the old positions of their requested entries. After putting those entries in place, use light entries from outside $P\cup Q$ to fill $Q\setminus P$. Put the displaced entries from $P\setminus Q$ into the corresponding light positions. These auxiliary positions may be chosen so that each column has at most $\alpha n$ of them. Greedily avoid columns already at the bound. Only $O_c(k)$ are excluded this way, and every row had at least $90\alpha n$ light positions. Thus every column still has at least $80\alpha n$ light positions. The total number of changed cells is $O_c(nk)$.
+
+All fully prescribed labels are already proper. Each remaining heavy label still occupies at least $(1-3\eta)n$ different columns, since apart from its at most $\eta n$ prescribed copies only those at old locations in $P$ can have moved. At least $(1-4\eta)n$ of those columns contain a free copy.
+
+\subsection{Make the heavy labels proper}
+
+Take a free copy of a repeated heavy label $z$ in column $X$, row $i$, and a column $D$ omitting $z$. There are two more distinct columns $F,G$ and distinct rows $t,r$ different from $i$ such that
+
+\begin{itemize}
+\tightlist
+\item
+  $F_t=G_r=z$ are free,
+\item
+  $F_i,G_t,D_r$ are free light cells.
+\end{itemize}
+
+Here a subscript on a column denotes its entry at that row. For each column with a free copy of $z$ choose one such copy, giving distinct rows across these columns. Among the columns with $F_i$ free light, at least $60\alpha n$ still have a chosen copy. Their rows $t$ form a set of the same size. Among the columns $G$ whose chosen copy is at a row $r$ with $D_r$ free light there are likewise at least $60\alpha n$. The light rectangle property between these rows $t$ and columns $G$ gives $\Omega_c(N)$ choices. Coincidences of columns or rows discard at most $O(n)$ choices. In the process the number of light cells increases by one in $X$ and decreases by one in $D$. To justify the lower bound throughout, while correcting a particular heavy label never move a copy out of a column where it is single. The set of columns containing that label only grows. \textbf{No column can have fewer light cells than $n$ minus its number of distinct heavy labels minus its initial heavy excess}, where excess counts heavy occurrences beyond the first per label there. This excess never increases. Initially it is at most the number of auxiliary positions plus prescribed cells in that column, because every new heavy occurrence was placed at one of those cells. Thus there remain at least $80\alpha n$ light cells in each column for large $n$.
+
+Move the three copies $X_i,F_t,G_r$ to $F_i,G_t,D_r$ by three within-row swaps. This leaves all other heavy labels untouched and reduces the number of excess heavy occurrences by one. It also preserves the lower bound on columns containing a free copy of the current label, up to the at most $\eta n$ prescribed copies. There are only $O_c(nk)$ such steps by the original distance from a proper array. The resulting array has all heavy labels proper, and at most $O_c(nk)$ units of total excess of light labels. Every column now has at least $90\alpha n$ light cells.
+
+\section{Shifting a heavy label temporarily}
+
+This section gives the local moves used both to eliminate light duplicates and to increase rank. They apply within $o(N)$ changed cells of the reference. All heavy labels are proper. There are $O_c(k)$ fixed cells in every row and column, and each heavy label with any free copy has at most $\eta n$ fixed copies. We can exclude any $O_c(k)$ specified columns from auxiliary choices. Every free cell used in the moves must be outside the prescriptions.
+
+\subsection{A cycle of three copies}
+
+Suppose $X_i=x$ is free and heavy. We may choose two other columns $D,F$ with $D_j=F_t=x$ free and \[
+D_i,\quad F_j,\quad X_t                         \tag{2}
+\] free and light, where $i,j,t$ are distinct. There are $\Omega_c(N)$ ordered choices. Indeed the $D$ with $D_i$ free light and a free copy of $x$ give at least $60\alpha n$ distinct $j$. The $F$ with $X_t$ free light give at least $60\alpha n$ choices since all but $2\eta n$ rows have a free $x$. Apply §2.3 between the two sets. We may also exclude $O_c(k)$ additional choices of $t$. Write $d,w,v$ for the entries in (2).
+
+The use is to bring $y=Y_i$ from a distinct column $Y$ into $X_i$. Move $X_i$ to $D_i$ and $d$ to $Y_i$, then exchange $D_j$ with $F_j$ and $F_t$ with $X_t$. Thus $X$ keeps $x$, \textbf{loses $v$} and gains $y$. Columns $Y,D,F$ lose $y,d,w$ and provisionally gain $d,w,v$, respectively. Further adjustments in §4.3 handle repeating light labels.
+
+\subsection{A cycle of four copies}
+
+Suppose we want to send a light $X_i=x$ into $D_i$, with $D$ omitting $x$. The plan is to place $Y_i=y$ at $X_i$ and $D_i=z$ at $Y_i$. Suppose $z$ is heavy and $Y$ already contains $z$ at a free row $j$. Choose two new columns $F,G$ with $F_t=G_r=z$ free and \[
+F_j=w,\qquad G_t=p,\qquad D_r=v                     \tag{3}
+\] free light cells. We require $i,j,t,r$ distinct. Again there are $\Omega_c(N)$ ordered choices, by the same rectangle argument as in §3.2. Rotate the three entries in row $i$ as planned, then exchange $Y_j$ with $F_j$, $F_t$ with $G_t$ and $G_r$ with $D_r$. Thus every column keeps its count of $z$. The changes of labels are
+
+{\def\LTcaptype{table} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Column & Loss & Provisional gain \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+$X$ & $x$ & $y$ \\
+$Y$ & $y$ & $w$ \\
+$F$ & $w$ & $p$ \\
+$G$ & $p$ & $v$ \\
+$D$ & $v$ & $x$ \\
+\end{longtable}
+}
+
+For eliminating a duplicate $x$ already in $Y$ at a free cell $i$, omit $X$ in this description, take $y=x$ and simply swap $Y_i,D_i$ in row $i$. The bottom four lines still apply.
+
+\subsection{Keeping the provisional light gains proper}
+
+For a provisional light gain $g$ at a column $C$ use the following test. If $g$ is already present, choose an unused helper column $E$ omitting $g$ and switch the original path between $C,E$ from $g$ in $C$. Require this path to avoid fixed cells and the rows already used in $C$ by the planned move. In a proper array the result is to gain instead a label outside $C$, with $E$ receiving $g$ in place of the other path endpoint. If some light labels are still repeated, pair shared labels up to their smaller multiplicities as in the earlier insertion proof (Part D). Use one fixed choice of path per starting label and column pair.
+
+Here is the precise count used to find short paths. Suppose $C$ and a bounded set of rows to avoid are fixed. A menu indexed by at most $n$ choices offers distinct light labels $g$. Test by taking a uniform index from all $n$ positions, counting only indices of the menu, and an independent uniform $E$. An absent $g$ in $C$ needs no switch. Otherwise at least an $\eta$ fraction of $E$ omit $g$ before exclusions. For fixed $E$ the paths are disjoint in rows, so at most \[
+O_c(k)+O(1)+n/L_0                              \tag{4}
+\] indices fail by fixed cells, rows to avoid or length greater than $L_0$. Excluding $O_c(k)$ helper columns also costs $o(1)$ of all ordered pairs. Thus, measured \textbf{out of all} $n^2$ pairs, only $1/L_0+o(1)$ are lost to path tests after requiring omission. This bound also holds with a subset of indices and with a separate choice of fixed rows for each fixed preceding history. It does not require uniform success at each individual starting label.
+
+The last gain $v$ in (2) or (3) is handled specially. Require its row $s$ ($t$ or $r$) and its label to be nonexceptional in §2.3. Then choose one additional column $U$ omitting $v$ with $U_s=u$ free light. There are at least $\lambda n/2$ choices before auxiliary exclusions. Send $v$ to $U$ in place of $u$ and use $u$ as the provisional gain in $F$ or $G$. This is a rotation in row $s$ in place of its last swap. The loss in $U$ is $u$ and the loss in the original receiver remains unchanged. Now (4) applies with $U$ varying, since $u$ varies in a single row and the original receiver is already known.
+
+For proper arrays, $X$ in (2) has distinct labels and $D$ in (3) has distinct labels. Thus the exceptions on $s,v$ discard only $o(n)$ of the $F$ or $G$ choices, by distinctness of the positions of the shifted heavy label. When eliminating light duplicates we insist that $D$ have only $o(n)$ entries carrying exceptional light labels. Since there are $o(n)$ such labels in all and each occurs at most $n$ times, we can exclude $o(n)$ columns to obtain this property uniformly, for example with the square root of the exceptional fraction as the threshold fraction.
+
+For completeness, here is the order of the counting. Sample all the basic auxiliary columns and all the possible extra helpers independently and uniformly. Distinctness, exclusions and any restriction to columns common to nearby arrays cost $o(1)$ provided we exclude only $o(n)$ columns per choice.
+
+\begin{itemize}
+\tightlist
+\item
+  In (2), the menu for $Y$ varies $D$ in row $i$. For fixed $D$, the menu for $D$ varies $F$ in row $j$. For fixed $D,F$ the menu for $F$ varies $U$ in row $t$.
+\item
+  In (3), with $D$ fixed the menu for $Y$ varies $F$ in row $j$. For fixed $D,F$ the menu for $F$ varies $G$ in row $t$. For fixed $D,F,G$ the menu for $G$ varies $U$ in row $r$.
+\end{itemize}
+
+In each case the rows to avoid in the tested receiver are determined before varying the menu. All other column choices in a tuple can be overcounted by $n$ each when applying (4). Before the path tests a constant fraction of all tuples work by the rectangle property, the choices for $U$ and the omission fraction $\eta$ for each path helper. Choose $L_0$ sufficiently large depending only on these constants. Subtract the three bounds (4) as fractions. A positive constant fraction of tuples still work. Paths use different receivers and separate helpers. Their row changes do not interfere with the required rotations. The argument includes the two simpler possibilities where $D_i$ is absent from $Y$ or is light. In the latter case use just the menu $D_i$ for $Y$ with $D$ varying over a positive fraction of columns. In the former case no path is needed.
+
+\section{Completing the installation, and a consequence for simultaneous proposals}
+
+\subsection{Eliminating light duplicates}
+
+After §3 take a free duplicate $x$ in column $Y$ at row $i$. Choose $D$ omitting $x$ with $D_i$ free. There are at least $\eta n-o(n)$ choices even after excluding the exceptional columns in §4.3. If $D_i$ is heavy and occurs in $Y$ at a fixed cell, discard $D$. This costs $O_c(k)$ choices since the $D_i$ are distinct. At least a constant fraction of columns $D$ fall in one of the three cases
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  $D_i$ is absent from $Y$,
+\item
+  $D_i$ is light and present in $Y$,
+\item
+  $D_i$ is heavy and present in $Y$ at a free cell.
+\end{enumerate}
+
+Use the simple swap for case 1, the one path test in §4.3 for case 2, and the four-copy cycle of §4.2 with its path tests for case 3.
+
+In each case the sum of distinct label counts increases. To check this, the loss of a label at each receiver costs at most one, and at $Y$ costs nothing because $x$ was repeated. Each gain supplies at least one distinct label in the receiver and its possible path helper, before charging for the receiver's loss. Indeed if the gain was absent this is immediate. Otherwise the path brings a new label into the helper. If the path endpoint was single there, it was absent in the receiver by excess pairing, so the receiver also gains a new label. If it was repeated, the helper loses no distinct label. These lower bounds still apply if a gain restores a removed label. The extra column $U$, when used, gets an absent label. The shifted heavy label retains its count at every column, and a heavy endpoint of a path can only enter a column that omitted it. Thus all heavy labels remain proper.
+
+Each step changes a bounded number of cells by the length cutoff in (4). There were $O_c(nk)$ units of excess, so throughout §2.3 applies. This proves the installation assertion.
+
+\subsection{Using common helpers for many proposals}
+
+Work now with proper arrays. Consider $s$ proposals in distinct rows $i$ of a common column $Y$, free there, with $y_i$ exterior to the target $X$ of their respective witnesses. The $x_i$ in $X$ are free and agree at each proposed position across all witnesses. The targets differ on at most $O_c(k)$ rows in all. Assume the witnesses differ on at most $O_c(k)$ columns each from a common reference, and are each within $o(N)$ cell changes of a column permutation of $G_0$. Fix a common set of $O_c(k)$ forbidden columns disjoint from $X,Y$.
+
+There is a constant $\rho>0$ depending only on $c$ such that at least $\rho s$ proposals can use the same elementary operation with the same set of helper columns in the same roles. These columns are allowed and unchanged from the reference in the retained witnesses. The operation uses at most eight receivers besides $X$, changes a bounded number of cells and satisfies the following.
+
+\begin{itemize}
+\tightlist
+\item
+  At $X$ it gains $y_i$ and loses one original label. The lost positions are distinct across the proposals and their old entries are common to the witnesses.
+\item
+  At each receiver used, it loses one original label and gains one external label. The lost labels are distinct across the retained proposals at that receiver.
+\item
+  When $x_i$ is light it is the lost entry at $X$. When heavy we may insist that the lost entry at $X$ is active, meaning deletion preserves rank, provided $X$ is deficient.
+\end{itemize}
+
+Here is the verification. If $x_i$ is heavy, use §4.1, excluding all target variation rows and, if requested, all inactive rows for $t$. There are fewer than $k$ inactive rows by the circuit size condition. If $x_i$ is light, choose $D$ omitting it and use the cases of §5.1 with the full rotation including $X$. The positive fraction statements of §4.3 hold separately for every proposal. The initial count for each of the three possible cases need only hold for the most numerous case for that proposal. Exclude from auxiliary choices the forbidden columns and those differing from the reference in the given witness. These exclusions cost $o(1)$ of choices. Sample a common ordered tuple of distinct columns, padding unused roles. By averaging, then splitting by case and by which path helpers are used, a constant fraction works with the same roles. The largest list is $Y,D,F,G,U$ and three path helpers. The constant $\rho$ can be fixed before the constants in the $O_c(k)$ variation and distance bounds, since all the corresponding losses tend to zero.
+
+For (2), as $i$ varies, the $x_i$ are distinct by agreement and properness. Therefore $j$ in the common $D$ and $t$ in the common $F$ are separately distinct. The losses in $Y,D,F,U$ are $y_i,d,w,u$ at distinct positions in their respective columns. At $X$ the lost positions $t$ are distinct, with common labels by the exclusions. For (3), the $D_i=z$ are distinct so $j,t,r$ in $Y,F,G$ are separately distinct. Thus the losses in the table, with the extra loss $u$ in $U$, are also distinct at each column. The simpler cases have losses $y_i,D_i$ in $Y,D$. Finally the paths used at each receiver start at distinct labels by the same argument. They run between two common original columns and have distinct other endpoints, precisely the losses in their helpers. The moves preserve properness because all shifted heavy labels are retained and the adjusted incoming labels are external. This proves all the assertions.
+
+\section{Choosing the prescriptions and the exterior supply}
+
+Divide the rows into halves $A,B$ of sizes differing by at most one so that each $n$ labels omit at least $cN/3$ occurrences on each side. As in the earlier split (Part D), independent fair choices followed by conditioning on the sizes work. With high probability all label counts on either side are within $n^{2/3}$ of half their original counts by a binomial tail and a union bound over at most $N$ labels. The error over $n$ labels is $o(N)$.
+
+Choose a large constant $P$ depending only on $c$ as specified in §8. Use the two shrinking flats $F_A,F_B$ and the two pooled selections $W_A,W_B$ from the opposite halves construction. Each row of $B$ contributes a basis of the contraction by $F_A$ to $W_A$, and conversely. A shrink decreasing the rank, keeping it at least $n-k$, allows extension of the selections already made, since the old ones stay independent in the new contraction. Maintain also a set $T$ of heavy labels with more than $\eta n$ occurrences in $W_A\cup W_B$. It grows monotonically and $|T|\le k/\eta$. Define $S_A$ to consist of entries in the rows of $A$ that lie in $F_A$, are not in $W_B$, and have labels outside $T$.
+
+Initially both flats are the whole set and the selections are empty. On either side shrink to a proper subflat $J$ of rank at least $n-k$ whenever \[
+|S_A\setminus J|<P n(r(F_A)-r(J)).
+\] Update the selections and $T$ each time. At termination $S_A$ omits only $O_c(nk)$ entries of its side since its own shrinks cost at most $Pnk$, the opposite selections at most $nk$, and $T$ at most $nk/\eta$. Use the same rule on the other side.
+
+Prescribe in the first $|B|$ columns all members of $W_A$ and all occurrences of labels in $T$ supplied by rows of $B$, counting the overlap once. We need each of these columns to span the contraction $Q$ by $F_A$. Let $q=r(Q)$ and $m=q+|T|$. Pad each row's selections up to $m$ with distinct dummy labels that are loops in $Q$. On labels form the union of $Q$ with a uniform matroid of rank $m-q$, then pull it back to distinguish occurrences of each label as parallel copies. Here $Q$ on labels uses one representative per label. The bases of the resulting matroid are precisely sets of $m$ distinct labels spanning $Q$. Each padded row is such a basis. By the rectangular theorem, since $m=O_c(k)=o(n)$, we can put these into $|B|$ bases, using each row at most once in any column. Omit the dummies and prescribe the remaining placements. Take the empty prescription for $m=0$. Do likewise on the other side.
+
+The resulting prescriptions satisfy §3, and can be installed by §§3--5.1. The construction with the union matroid is why even a label in almost every prescription can be handled. Every occurrence in $S_A$ is free and its row is free in each first-group target.
+
+\subsection{Counting possibilities at a deficient column}
+
+Use families of alternatives with a common target $X$ of rank one below a common requirement at most $n$. At parameter $1\le h\le H=2k$, require at most $h$ alternatives and at least one. Their target closures have intersection $K$ of rank at most $n-h$. At $h=H$ require $H$ ordered closures, each missing an occurrence contained in all earlier ones. Every $s$ of these closures intersect in rank at most $n-s$. Assume the targets agree except in at most $R h$ rows, for a fixed $R$ to be specified.
+
+For a first-group target the fixed labels span the projection $Q$ in each alternative. Thus $r(F_A\cap K)\le r(F_A)-h$. Either the stopping condition supplies $Pnh$ members of $S_A$ outside $K$, or $F_A\cap K$ has rank below $n-k$ and fewer than $n$ labels, so the spread on that side supplies at least $cN/3-O_c(nk)>Pnh$. Choose one witnessing alternative for each occurrence counted.
+
+At $h=H$ we may insist on $Pnh$ occurrences with an \textbf{active} exterior witness. If not, delete those with any such witness, leaving all but $o(N)$ entries of the side. Choose $2k+1$ disjoint pairs of rows with at least $n$ distinct retained labels in each pair. Indeed all but $o(n)$ rows retain at least $(1-c/20)n$ entries. Take one such unused row. At least $cN/3-o(N)$ retained occurrences in the other available rows lie outside its original $n$ labels, so some available row adds at least $cn/20$ labels. Continue greedily. Each pair's $n-k$ selected distinct retained labels lie together in at most $k$ closures, whereas each alternative has fewer than $k$ inactive rows and so contains all selected labels of at least $2k+1-(k-1)$ pairs. This contradicts $2k(k+2)>k(2k+1)$.
+
+From these counts one can exclude all varying target rows and $O(h)$ specified reference columns by losing at most $(R+O(1))nh$ occurrences. The remaining proposals have common target entries as required in §5.2.
+
+\section{A short repair for a column missing many occurrences from its span}
+
+Suppose a proper array is within $o(N)$ changed cells of the reference, has the fixed cells, and $O_c(k)$ other columns are forbidden. A column $A$ of rank $n-1$ whose closure misses at least $cN/2$ occurrences can be raised to a basis without lowering any other final rank, by a bounded number of cell changes. All constants in this assertion depend only on $c$.
+
+Call a column typical when it omits at most $\alpha n$ heavy labels. At most $(\eta/\alpha)n$ columns are atypical by counting all omissions of heavy labels. An active path from a deficient column is one that loses a noncoloop and gains a label outside its closure. Consider only available paths and bound their length, measured in rows, by a sufficiently large constant.
+
+Suppose the repair cannot be made in at most five such switches. First transfer from $A$ into a typical column $B$ with at least $20\alpha n$ available active paths. Such a column exists by averaging, since the atypical and forbidden columns cost at most $(\eta/\alpha)N+o(N)$ occurrences, the fixed cells and coloops cost $O_c(k)$ paths per pair, and length above a cutoff $L$ costs at most $n/L$ per pair. The partner must be a basis or some path loses a noncoloop in it and repairs the array. Thus each first path puts a single defect at $B$, with closure that of the original basis minus its lost endpoint.
+
+We may choose the transfer so that this new closure misses at least $cN/2$ occurrences. At least $cN$ occurrences have labels outside the original $B$ by hypothesis 1. By the fundamental circuit bound each such label belongs to at most $k$ of the closures, since the losses are distinct. Average over the paths. The new deficient column omits at most $\alpha n+1$ heavy labels.
+
+Repeat the averaging for a typical partner and this new deficient column. Of at least $20\alpha n$ available active paths at most $2\alpha n+1$ have a heavy endpoint, since each such endpoint is missing in the opposite column. Only $o(n)$ more paths have an exceptional light endpoint by §2.3. Use at least $\alpha n$ remaining pairs of endpoints, all light. The partner is again a basis. By the joint omissions property there is an allowed third column $C$ differing from both of these columns that omits both endpoints of $\Omega_c(n)$ pairs. Here differing means a different column index. Indeed the two current indices and all forbidden indices remove only $o(n)$ opportunities per pair.
+
+Use the three-column calculation in §4 of the previous proof (Part D) starting from this second collection of paths. To recall the inequalities, $t$ is the path count, $d$ is the number of labels of $C$ outside the basis partner, and $w$ counts the jointly omitted pairs with an available path of bounded length from their deficient-side label to $C$. All are $\Omega_c(n)$, since $d$ is at least the number of omitted pairs and we can make the length loss $n/L$ arbitrarily small compared to that count. The argument there may use one reversal, which retains linear counts. For the next paths from the changed partner to $C$ the total $S$ satisfies \[
+S\ge (t-k)d-(O_c(k)+n/L)t=\Omega_c(n^2).
+\] The constant $L$ can be chosen once. First use lower bounds on the first two path counts allowing loss at most $\alpha n$ to length, then use their induced joint omission bound to increase $L$ if needed. If no repair occurs, the last count forces \[
+(w-1-2k)S\le n(d+1+t)+kw(2(d+1)+t).
+\] The right side is $o(n^3)$ and the left is $\Omega_c(n^3)$. The first transfer, possible reversal and the three further switches fit the stated budget. This proves the assertion.
+
+Call a position in a basis difficult if its deletion leaves a closure missing fewer than $cN/2$ occurrences. There are at most $2k$ such positions, since at least $cN$ occurrences have labels external to the basis and each lies in at most $k$ of the fundamental hyperplanes. In a deficient column take the difficult positions to be the coloops, fewer than $k$. A rank loss after losing one label at a position that is not difficult and gaining an external label can therefore be repaired at bounded cost, avoiding the other receivers and any forbidden columns. The receiver's new closure in the rank-loss case is exactly that of the original column minus its lost label.
+
+\section{Repairing all the columns}
+
+We spell out the constants in the recursive argument since the number of receivers has increased. For a family as in §6 require all arrays proper, with the fixed cells and common rank requirements. They must meet those requirements except at the target and in a common forbidden set $Z$ of at most $8h$ other columns. A repair uses one alternative and meets all requirements off $Z$ without touching $Z$ or fixed cells.
+
+Use a unit large enough to cover one move in §5.2 followed by up to eight short repairs from §7. Thus for a constant $B$ depending only on $c$ the number of changed cells in a unit is at most $B$. Use cell distance divided by $B$ as the metric. Choose $R_0\ge 2B+2$ and impose target variation at most $R_0h$ rows if $h<H$, at most $2R_0h$ if $h=H$. Use $R=2R_0$ in §6. This ensures the agreement needed for the helper choices even at the terminal stage.
+
+All uses of §2.3 will be within $O_c(nk)$ cell changes of the initial reference. More precisely we include an allowance of $sB$ further changes when making a claim with budget $s$ units, as in the earlier induction (Part D). The total bound specified below includes the entire allowance. Consequently all estimates requiring $o(N)$ changes hold, also inside the recursion.
+
+\subsection{Using one group}
+
+For a common donor and $s$ proposals as in §5.2, keep at least $\rho s$ with the same helpers. Suppose all retained proposals raise the target rank and more than $16k$ survive. Some one of them has no difficult loss in any of its at most eight receivers. Use §7 successively on the affected receivers, avoiding $Z$, the target and all other receivers. This costs at most one unit.
+
+For an induction call of parameter $m$ and budget $b_0$ assume instead that at least $9m$ proposals have survived. Make their moves as separate alternatives. At each of the at most eight receivers in turn keep one repair within $b_0$ units for each proposal that admits one, forbidding $Z$, the original target and all other receivers. Ignore receivers already meeting their requirements. If $m$ proposals fail at a receiver, it now has rank one too small in them and their closures are ordered. Indeed each contains every original label except the one lost there, which is outside the closure due to the rank drop. These losses are distinct. Variation there is at most $Bm$ rows. Thus, provided the induction conditions below hold, this would give a repair for one of the failures. Discard fewer than $m$ per receiver. At least $m$ remain.
+
+If a remaining proposal raised the target rank, use it. Otherwise $m$ target closures are now ordered since the distinct lost positions were common, the incoming entries were exterior and the target rank stayed unchanged. Apply the claim again at the target. The total budget on the selected branch is at most \[
+1+9b_0 .                              \tag{5}
+\] Target variation on return has increased by at most $Bm$ rows. Earlier repairs avoid each later receiver and the original target, as required.
+
+\subsection{Two levels of induction}
+
+Put \[
+F=16^4,\qquad d(h)=\min\{p\ge0:F^p h\ge H\},\qquad
+    T_p=256^{p+1}-1 .
+\] We claim a repair in $T_p$ units for $p=d(h)$ whenever all alternatives have distance at most $9T_p$ from one common proper array with the fixed cells. This local reference can differ from the initial reference.
+
+Use outer induction on $p$. For $p\ge1$ set $p'=\lfloor(p-1)/2\rfloor$, $v=\lceil H/F^{p'}\rceil$, $L_0=1+9T_{p'}$. For $p=0$ set $v=H$ and $L_0=1$. Define $L_j=1+9L_{j-1}$ up to $p$. Then $L_p\le T_p$, using $L_p+1\le16^{p+1}256^{p'+1}\le256^{p+1}$ for $p\ge1$. For all attainable $p$ there is an absolute constant $C$ with \[
+T_p\le C H,\qquad T_p v\le C H .               \tag{6}
+\] Indeed for $p\ge1$ we have $H>F^{p-1}$ and $256^{p+1}/F^{\lfloor(p-1)/2\rfloor}\le256^3$. Rounding adds at most $T_p$. One may take $C=2\cdot256^3$.
+
+At this fixed $p$ use increasing $j=0,\ldots,p$ for $d(h)=j$, with budget $L_j$ and local reference distance at most $10T_p-L_j$. For $p\ge2$ impose also \[
+|Z|\le8(U_p+p-j),\qquad U_p=\lceil H/F^{p-1}\rceil-1 .
+\] At $j=p$ the extra condition is automatic. In the whole argument $10BT_p=O_c(k)=o(n)$ bounds the cells and hence columns differing from the local reference.
+
+Choose a fixed $D>100F/\rho$ and take the threshold $P$ in §6 above $2D+2R_0+10$. After the variation and reference-column exclusions in §6 we have at least $2Dnh$ proposals with chosen witnesses. Here we exclude $Z$ and the target as reference columns. Use the following two cases.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Many changed columns among the proposals.} If at least $Dnh$ proposals have changed reference columns in their witnesses, one witness has at least $Dn$ such proposals. All but $o(n)$ of these are in unchanged cells in at most $10BT_p$ changed columns. Some one actual donor outside $Z$ and the target therefore gives at least $Dn/(20BT_p)$ proposals in distinct rows. By (6) and $n/k\to\infty$ this exceeds $100v/\rho$. Restart from this single witness as local reference. For $v=H$ discard the fewer than $k$ inactive rows. The helper choices preserve a rank increase, so §8.1 gives a direct repair. Otherwise $p\ge3$, $d(v)\le p'$, and we use (5) with $m=v$, $b_0=T_{d(v)}$ by outer induction. Variation in a receiver or on return is at most $Bv$ since we restarted. Reference distance is at most $1+8b_0\le9b_0$. The forbidden count is at most $8(U_p+p+1)\le8v$, using $H/F^{p-1}>1$ and $v\ge (H/F^{p-1})F^{\lceil(p-1)/2\rceil}$. The total cost is at most $L_0$.
+\item
+  \textbf{Many common original donors.} Otherwise some common unchanged donor has at least $Dh$ proposals in distinct rows. At $j=0$ we have $h=H$, so the proposals are active in their witnesses by §6. Use the direct repair. For $j>0$ take $m=\min(Fh,H)$ and $b_0=L_{j-1}$. We have $d(m)=j-1$ and $\rho Dh\ge9m$. Apply (5) by inner induction. The reference distance is at most $10T_p-L_j+1+8b_0=10T_p-L_{j-1}$ before any call. The forbidden count increases by at most eight, fitting both $8m$ and the extra bound when required. The target variation on return is at most $R_0 h+Bm$, which is at most $R_0m$ for $m<H$ and at most $2R_0m$ otherwise. At receivers it is at most $Bm$. This gives the required budget $L_j$.
+\end{itemize}
+
+In both cases (5) bounds the earlier costs plus the full allowance for the next call. This completes the induction.
+
+\subsection{Finishing}
+
+After installation choose a deficient column with deficit $a$ and raise its required rank by one while requiring all other current ranks. Use just the present array as both the sole witness and its local reference. The parameter $h=a\le k$ works since the target closure has rank $n-a$. Use no forbidden columns. The result raises the target rank without decreasing any other final rank. Continue until all columns are bases.
+
+For each column no positive deficit value is selected twice. We have \[
+T_{d(a)}\le256^2\sqrt{H/a},\qquad
+             \sum_{a=1}^k T_{d(a)}\le 2\cdot256^2\sqrt{Hk}.
+\] Thus all repairs together, including the allowance for the next one, cost $O(nk)$ units. Taking this bound times $B$ plus the installation cost as a bound on cell changes justifies §2.3 throughout. Since $k=o(n)$ the bound is $o(N)$ as needed. This proves the claim.
+
+\section{Checks}
+
+The test script exercises 3,084 moves around a cycle of three copies and 966 around four copies. There are 122 moves using all three supporting paths, and the largest receiver count is eight. For 61 helper tuples more than one proposal had the same roles, and the losses were distinct at every receiver. A further 1,090 tests on improper columns checked the increase in distinct labels, including 84 with a repeated path endpoint. The checker also compares permanent bounds on 270 small multigraphs and tests 85,678 recursion inequalities.
+
+While reviewing the induction, the earlier four-unit factor for the distance to the new reference was found insufficient with eight receivers. Section 8.2 uses $9T_p$ with internal allowance $10T_p-L_j$. The tests are finite and local. In particular they do not check the asymptotic selection of the reference array or prove the existence claim for arbitrary matroids.
+
+\par\bigskip
+\section*{Part F. Concentrated inputs and the main conclusion}
+\setcounter{section}{0}
+\renewcommand{\theHsection}{F.\arabic{section}}
+\section{Result}
+
+\textbf{Theorem.} There are absolute constants $a>0$ and $n_0$ such that the following holds for $n\ge n_0$. Given $n$ bases of a common rank-$n$ matroid, call the parallel classes of the used elements labels. If every $n-k$ distinct labels are independent, for an integer $1\le k\le an$, the rows can be permuted into $n$ columns which are all bases.
+
+There is no restriction on how often labels occur. We work on distinct occurrences throughout, with repeated labels parallel. All flats may be taken in the restriction to the used occurrences. The symbol $r$ denotes rank.
+
+Suppose otherwise. There are counterexamples along a sequence with $n\to\infty$ and $k=o(n)$. The minimum fraction of occurrences outside a set of $n$ labels tends to zero, since otherwise a subsequence would contradict the spread argument (Part E) with a fixed positive fraction. Hence it suffices here to prove the following \textbf{concentrated case} for sufficiently large members of any such sequence. \[
+\text{Some set of }n\text{ labels contains }n^2-o(n^2)\text{ occurrences.}       \tag{1}
+\]
+
+Call a label heavy when it occurs in at least $.999n$ rows. There are $n+o(n)$ heavy labels. Indeed the set in (1) misses only $o(n)$ heavy labels and has only $o(n)$ members that are not heavy. The total number of nonheavy occurrences is $o(n^2)$.
+
+Put $M=\lfloor n/10^6\rfloor$. A row with more than $M$ nonheavy occurrences is exceptional. Write $t=o(n)$ for the number of exceptional rows, so in particular $t\le M$ eventually. Write $m=n-t$ for the number of regular rows. Mark all the nonheavy occurrences of regular rows. Our intermediate goal is to place the $t$ exceptional rows in full and distribute the regular occurrences to complete the column bases, separating the marks in each regular row. We will keep at most $3M$ marks per column. The remaining row requirements will follow from a dense triangle decomposition in §7.
+
+If $t=0$ the marked theorem (Part B) achieves this intermediate goal immediately. Henceforth $t>0$.
+
+The main difficulty is the choice of exceptional row permutations. We begin with arbitrary permutations avoiding duplicates and set aside a small group of columns. After a failed attempt we find a flat containing nearly as many regular occurrences as its rank permits. We intersect it with the previous flats and rearrange the exceptional entries that give bases after contraction. The other exceptional entries remain in their original columns outside the group. Submodularity controls the cost of all these intersections, including those where the rank loss is larger than a modular count would predict.
+
+\section{Arranging the exceptional rows}
+
+Put $K=k+t$. Reserve a set $C$ of $16K=o(n)$ columns and call the others $R$. First fix an array of exceptional rows with distinct labels in each column. Fill one row at a time by perfect matchings. Each available occurrence and each position forbid at most $t$ partners, so Hall's theorem applies. Denote the resulting column sets by $T_j^0$.
+
+At the start of a round let $J$ be a flat of corank $q<2K$, initially the whole ground set. In each exceptional row select a basis of the contraction by $J$, extending the previous selections. This is possible when $J$ shrinks since independence over a larger flat implies independence over the smaller one, and each row spans. Each row has $q$ selected entries. Preserve in $R$ every unselected entry of the initial array. The current complete exceptional columns $T_j$ will have distinct labels and will satisfy \[
+\sum_{j\in C} \big(r(F\cup T_j)-r(F)\big)
+    \ \ge\ t\big(n-r(F\cup J)\big) \quad\text{for every flat }F.       \tag{2}
+\]
+
+To see this, put all selected entries in $C$. When $q>0$, use the capacity theorem (Part C) on the $t$ selected bases of rank $q$, with capacity $b=\lceil 3q/t\rceil$. The two floors in that theorem sum to at most $3q/b\le t$. It partitions the entries into $t$ new bases of the contraction, each with at most $b$ entries per input row. Give each basis its own group of $b$ columns in $C$. This fits since $tb\le3q+t<16K$. Put its entries of each row into different columns of that group. Every such column has distinct labels. For each group subadditivity of rank gains over $F$ and spanning together with $J$ give a total gain at least $n-r(F\cup J)$. This proves (2), which is automatic at $q=0$.
+
+Fill all remaining empty cells of the exceptional rows one row at a time. At least $16K-q>2t$ positions in that row remain to be filled. This includes filling positions in $R$ left open by selected entries, while leaving the other entries of $R$ fixed. Each remaining occurrence and each open position still forbid at most $t$ partners, so Hall applies. All $T_j$ have rank $t$ by the girth hypothesis.
+
+\section{What failure with these permutations implies}
+
+Fix these $T_j$ temporarily. We record details of the vacancy search because its quantitative conclusions will be used for a second purpose. No exceptional occurrence can move during this search.
+
+First fill as many regular occurrences as possible with only column independence required. If this leaves vacancies, use the vacancy forest on regular occurrences with \textbf{no} row restrictions. All regular entries are then unmarked. It cannot augment by maximality. If the columns were filled, instead add the required marks one at a time, keeping the marks of each row separated. Before each insertion and at the end rebalance the marks. Remove the entry about to be marked, mark it and keep it in hand. Run the one-vacancy search (Part B) to put it back, possibly in a new column. It suffices to analyze failure in either search.
+
+\subsection{Fixed entries in the search}
+
+The rebalancing and lightening arguments of the marked theorem have to pay for the fixed $t$ entries of the receiving column. Here are the parameters and justification.
+
+\begin{itemize}
+\tightlist
+\item
+  In rebalancing, if the heaviest count exceeds $3M$ and the lightest is $d$, then $d\le M-1$. Choose $d+t+1$ marks of distinct rows in the heavy column whose rows have no mark in the light one. This is possible since at most $d$ are ineligible. In the light one allow all unmarked regular entries. The union of the two forbidden sets has rank at most $n-(d+t+1)+d+t=n-1$. By exchange with exclusions (Part B) there is a nonempty exchange preserving both bases. Separation persists and the receiving count is at most $2d+t+1\le3M$. Thus the sum of squares strictly decreases.
+\item
+  In the vacancy tree take $p=3M$ as the bound on the starting counts, $a_0=\lfloor n/3\rfloor$ as the bound at a short column, and use any $10M$ reserve columns for lightening. These reserves need have no relation to $C$. At a vacancy one may pull in an occurrence outside the closure if it is regular and either unmarked or from a row with no current mark there. The hand ends the search when eligible. Each eligible assigned occurrence not yet used on any ordinary tree edge makes a child, by moving from its original column. Use breadth-first order. Call an occurrence reached when used as such an edge label.
+\item
+  If removing an edge label $x$ leaves a new short column $B$ with more than $a_0$ marks, choose a lightest reserve column $D$ with $d\le n/10$ marks. Temporarily use the basis $B^+$ just before removing $x$. As in the lightening proof (Part B), all currently unreached unmarked regular occurrences in $D$ are spanned by original entries still in $B^+$. Choose $d+t+1$ nonoriginal marks in $B$ whose rows have no mark in $D$. There are enough since $a_0\ge p+2d+t+1$ for large $n$. Allow as returns only previously reached unmarked regular entries of $D$, excluding $x$. The forbidden union has rank at most $n-(d+t+1)+d+t$, since the unreached unmarked entries are already spanned and $x$ is kept. The resulting nonempty exchange leaves $x$ fixed even if it occurs on both sides. Removing it again gives an independent short column whose closure excludes $x$. Its mark count has dropped from at most $a_0+1$ to at most $a_0$. The receiver finishes with at most $2d+t+1\le a_0$.
+\end{itemize}
+
+For clarity, the spanning observation in the last step uses the following invariant. The intersection of the witnesses so far at a column, in creation order, equals the closure of its original entries other than the departures so far. A witness is the closure of the column when short. Each departure drops rank by at least one since the departing original was present in all earlier witnesses and excluded from the new one. The other as yet unreached originals are retained, giving equality. At a root take the starting set after any removal to the hand. Every still unreached unmarked regular occurrence lies in every fully processed witness. At the lightening step, all original entries of $B$ whose departure witnesses have not yet been fully processed are still present in $B^+$. Indeed an earlier ordinary departure at $B$ on this path has depth strictly below that of the parent because the parent vacancy is elsewhere. A lightening earlier than the creation of the parent used only entries already reached at that time, hence with witnesses also at smaller depth. At creation of the parent itself $B$ could only have been a receiver, in which case it finished with at most $a_0$ marks and could not now need lightening. This proves the observation by intersecting the fully processed witnesses. Fixed exceptional entries are retained throughout. These facts justify the invariant and the lightening inductively, recording a child's witness before its edge label is available to other exchanges.
+
+\subsection{Counts from an unsuccessful search}
+
+At failure, let $U_i$ be all unreached entries of regular row $i$, including any unused entries. Let $W_j$ consist of $T_j$ and the unreached regular originals at column $j$. Write \[
+u_i=|U_i|,\quad F_j=\operatorname{cl}(W_j),\quad
+       s_j=r(F_j)=|W_j|,\quad z_j=n-s_j .
+\] Then \[
+\sum_i u_i > \sum_j s_j-nt.                          \tag{3}
+\] The difference counts the unassigned regular occurrences.
+
+All unreached unmarked entries of regular rows belong to all $F_j$. Each $U_i$ is contained in all but at most $12M$ of the $F_j$. Indeed each marked row has at most $M$ original marked columns, at most $M$ ordinary destinations because labels of tree edges are distinct occurrences, and at most $10M$ lightening destinations. Elsewhere the row was available at every visit. In the unrestricted search the containment holds everywhere, since every regular entry was available. The intersection invariant also holds with several roots. At a short initial column one starts with its original closure and uses intermediate flats for rank drops to this closure, as in the vacancy forest.
+
+For either $I=[n]$ or $I=R$, put $s=\min_{j\in I}s_j$. Then \[
+\sum_i (u_i-s)_+\ \le\ \tfrac12 \sum_{j\in I}(s_j-s).       \tag{4}
+\] Indeed, at each witness at a minimum column at most $a_0$ regular rows can have $U_i$ not contained in the witness. Each such row must already have a mark there. Every $U_i$ is contained in at least $|I|-12M\ge2a_0$ final flats of $I$. Apply the rank comparison with two copies of each regular row set, using the chain of witness intersections. The row sets in that comparison need not be disjoint.
+
+\subsection{No large shortfall at failure}
+
+In fact \[
+\max_j z_j < 2K .                              \tag{5}
+\] Otherwise let $z$ be this maximum and $s=n-z$. From (3) and (4) for all columns, \[
+\tfrac12\sum_j(s_j-s)+\sum_i(s-u_i)_+ < tz .
+\] Fewer than $4t$ columns can have $s_j\ge n-k$, since then $s_j-s\ge z-k\ge z/2$. In all other columns the only labels in $F_j$ are those of $W_j$, by independence of $n-k$ distinct labels. Thus each label in any $U_i$ occurs in at least $n-12M-4t\ge.999n$ columns of the $W_j$, with separate occurrences. Every such label is heavy. Hence none of the unreached regular entries is marked, even during the insertion process.
+
+Let $Y$ consist of the labels in the union of all $U_i$. They lie in every $F_j$. The minimum column gives $|Y|\le s$ by the same small-flat property. For every $j$ the labels of $Y$ together with $T_j$ are independent after merging repetitions, since $s+t\le n-k$. It follows that \[
+\sum_j(s_j-t)\ \ge\ n|Y|-\sum_j |Y\cap \operatorname{labels}(T_j)|
+          \ \ge\ \sum_i u_i .
+\] The last inequality uses the limit of one occurrence of each label per input row. This contradicts (3).
+
+In particular no lightening took place in a failed search. At its first use a column would have gone from at most $3M$ marks to more than $a_0$ by ordinary arrivals. Each such arrival on that path requires a previous visit at the column, and there are at most $z_j<2K=o(n)$ visits in the whole forest at $j$. Moreover, at any fixed $j$ all but at most $3M+z_j$ regular rows have $U_i\subseteq F_j$. Besides the initial marks, each new mark present at a visit to $j$ was introduced on a departure from a preceding vacancy at $j$, meaning the move that filled that vacancy. Associate each such introduction with the first subsequent visit to $j$ along a path where it occurs. Any visit has only one immediately preceding visit at that column on its path, and only one edge followed that preceding visit on the path. Thus at most $z_j$ distinct introductions can be needed. This accounts for branching. The unrestricted search has no excluded rows.
+
+\section{The flat produced by a failure}
+
+For a flat $A$ define \[
+\begin{aligned}
+ e(A)&=\#\{\text{regular occurrences outside }A\}-m(n-r(A)),\\
+ g_j(A)&=r(A\cup T_j)-r(A).
+ \end{aligned}
+\] The first quantity is nonnegative because every regular row is a basis. Here is the central estimate. Failure yields a flat $A$ with corank less than $2K$ and \[
+\begin{aligned}
+ d'&=r(J\cup A)-r(A)>0,\\
+ e(A)&\le 50td',\qquad \sum_{j\in R}g_j(A)\le 20td'.                    \end{aligned}\tag{6}
+\] In particular the error is charged only for the new directions lost by intersecting with $A$.
+
+Take $F$ to be a minimum-rank $F_j$ over $R$. Put \[
+s=r(F),\quad z=n-s,\quad d=r(J\cup F)-s,\quad
+ L=\sum_{j\in R}(s_j-s),\quad D=\sum_i(s-u_i)_+ .
+\] For every $j$, at least $n/2$ regular rows have $U_i$ contained in both $F$ and $F_j$, by §3.3 and $t=o(n)$. One of these has $u_i\ge s-2D/n$. Therefore \[
+g_j(F)\le r(F\cup F_j)-s\le s_j-s+2D/n .                        \tag{7}
+\] Use (3), (4) for $R$, (7) for $C$ and the group bound (2). This gives \[
+\tfrac12 L+D+\sum_{j\in C}(s_j-s)<tz,\qquad
+ \tfrac12 L+(1-2|C|/n)D < td .
+\] In particular $d>0$, $L\le2td$ and $D\le2td$. Summing (7) over $R$ gives \[
+\sum_{j\in R}\big(r(F\cup F_j)-s\big)\le6td .           \tag{8}
+\]
+
+Enlarge $F$ to $A=\operatorname{cl}(F\cup\bigcup_i U_i)$. Every member of every $U_i$ lies in at least $|R|-12M\ge n/2$ of the $F_j$ for $j\in R$. Take an independent subset of their union over $F$ of size $b=r(A)-s$. Its members in each $F_j$ number at most $r(F\cup F_j)-s$. Thus $b\le12td/n$ by (8). Consequently $d'\ge d-b\ge d/2$, and $A$ has corank at most $z<2K$. Since $A$ contains the $U_i$, \[
+e(A)\le m(s+b)-\sum_i u_i\le nb+D\le14td.
+\] The gains $g_j$ can only decrease from $F$ to $A$. This and (8) prove (6).
+
+\section{Intersecting the flats}
+
+After failure replace $J$ by $J\cap A$, with $A$ from §4. Continue unless the corank has reached $2K$. The drop \[
+\Delta=r(J)-r(J\cap A)\ \ge\ d'
+\] is positive. Thus it suffices to show that a first crossing of $2K$ is impossible.
+
+Consider all rounds through a hypothetical first crossing. Write $J_*$ for the resulting flat, $q_*=n-r(J_*)$, and $D_*=\sum d'$ over those rounds. We have \[
+D_*\le q_*,\qquad
+                e(J_*)+m(q_*-D_*)\le 50tD_* .                          \tag{9}
+\] Indeed the count of occurrences outside a flat is submodular under intersection and join (closure of union). For $J,A$ the sum of the coranks of their intersection and join exceeds the sum of the original coranks by $\Delta-d'$. Hence \[
+e(J\cap A)+e(J\vee A)+m(\Delta-d')\le e(J)+e(A).
+\] Drop the nonnegative join term and telescope. Since $d'<2K$ in the crossing round and the prior corank was below $2K$, $D_*<4K$. In particular $q_*=O(K)=o(n)$.
+
+For each $j\in R$ retain from $T_j^0$ only those occurrences never selected through the crossing round. Denote this fixed subset by $V_j$. Selections grew by inclusion, so these sets in total lost at most $2tK$ occurrences. In \textbf{every} round $V_j\subseteq T_j$ by §2. Let $h_j(B)=r(B\cup V_j)-r(B)$. Submodularity gives \[
+h_j(J\cap A)\le h_j(J)+h_j(A)+(\Delta-d') .
+\] Indeed apply submodularity to $J\cup V_j,A\cup V_j$ and use $r((J\vee A)\cup V_j)\ge r(J\vee A)$. Thus (6) and (9) give \[
+\sum_{j\in R} h_j(J_*)\le 20tD_*+n(q_*-D_*)\le 120tD_*=o(tn).         \tag{10}
+\] The correction $n(q_*-D_*)$ is essential for matroids whose lattice of flats is not modular.
+
+\section{The crossing is impossible}
+
+At a crossing $J_*$ has rank $n-q_*\le n-2K$. By girth it has exactly $n-q_*$ labels, and together with any one $V_j$ all distinct labels remain independent. From (9) the number of regular occurrences inside $J_*$ is \[
+m(n-q_*)-e(J_*)=m(n-q_*)-o(n^2).
+\] Each nonheavy label there would be missing in at least $.001n-t$ regular rows. Consequently $J_*$ has $o(n)$ nonheavy labels. Each exceptional row has more than $M$ nonheavy occurrences with distinct labels. Even discarding $16K$ positions in $C$ and at most $2K$ selections per exceptional row, at least $M/2$ occurrences per exceptional row remain in the $V_j$ with labels outside $J_*$, for large $n$.
+
+But $h_j(J_*)$ counts exactly the entries of $V_j$ outside $J_*$, since the column has distinct labels and the indicated union is independent after merging copies. This contradicts (10). Thus a round succeeds, proving the intermediate goal.
+
+\section{Recovering every row}
+
+Fix each exceptional row as placed in the successful round. In the regular rows fix the marked occurrences at their assigned columns. This uses distinct cells. Only the heavy labels remain to be placed. Every column requests each remaining label at most once, and all such requests together use the correct multiplicities.
+
+Make the tripartite graph of the $m$ regular rows, the $n$ columns and the heavy labels. The three kinds of edges are empty cells, remaining row incidences and outstanding column requests. At each vertex the two opposite degrees agree. These degrees are at least $n-M$ for a regular row, $n-t-3M$ for a column and $.999n-t$ for a heavy label. The parts have sizes $n+o(n)$.
+
+Equalize the part sizes by removing $o(n)$ vertices from the larger parts, one at a time. For each vertex being removed match its two equally sized neighborhoods, record the resulting triangles, and delete all their edges. Local degree balance persists and other degrees decrease by at most one per step. The two neighborhoods have common size at least $.999n-o(n)$, and each vertex misses at most $.001n+o(n)$ in the opposite part. The matchings therefore exist by Hall's theorem.
+
+For the remaining equal parts of size $N=n+o(n)$ the minimum degree to each opposite part exceeds $.99N$. By Barber, Kühn, Lo, Osthus and Taylor, Theorem 1.2(i)~\cite{a1603.01043} the remaining graph has a triangle decomposition for sufficiently large $N$. Together the triangles place all heavy labels in the required cells. Use the actual representative of each label from its row. Every column still has the label set of its assigned basis. This completes the concentrated case and, with the spread case, the claim of §1.
+
+\section{Scope}
+
+The earlier formally checked growing-girth result requires $k^5(\log n)^8=o(n)$. Here the permitted shortfall is a fixed positive fraction of the rank, with the existence of the constant obtained by a sequence argument. There is no estimate here of a practical starting rank or coefficient. Neither part of this linear-range argument has an end-to-end Lean check.
+
+The use of girth in the concentrated case is quite specific. Large vacancy shortfalls force small flats to have no extra labels in §3.3. At the crossing, the gain of an exceptional column must count every distinct exterior entry in §6. With shorter circuits, many such entries can be dependent modulo a flat and both steps require new arguments. The general conjecture is still open in this work.
+
+\section{Finite checks}
+
+The checker tests (9) and the gain correction used for (10) across 185,160 pairs of flats, including all pairs of the 79 flats in the Vámos example with every two-element test set. It checks 2,100 chains of intersections. In 4,706 tests the gain bound without the correction term would fail.
+
+In 16 small instances the initial exceptional placements put the entries of each necessary direction together and the actual vacancy forest fails. Rearranging the projected bases by the capacity theorem gives 16 successful second searches. The tests include 960 instances of (2), 3,250 visits and 18 returns along a path. The small examples use reduced reserves, identical regular rows, and no marks on those rows. They test the mechanism and the inequalities. They do not verify the asymptotic constants, the general marked search or the spread proof.
+
+\par\bigskip
+\section*{Part G. A separate bound from rank loss}
+\setcounter{section}{0}
+\renewcommand{\theHsection}{G.\arabic{section}}
+\section{Result}
+
+Let $M$ have rank $n$ on the $n^2$ occurrences of $n$ prescribed bases, with repeated labels treated as distinct parallel copies. Suppose for some integer $k\ge 1$, \[
+r_M(A)\ge n-k \quad\text{for every } |A|=n,\qquad
+                    n\ge 10^6k^2.                                  \tag{1}
+\] Then for sufficiently large $n$ the rows can be permuted to give $n$ bases as columns. No representation is assumed.
+
+The rank condition is equivalent to nullity at most $k$ on every set of at most $n$ occurrences. It permits small circuits, including parallel pairs. The disjoint proof gives better constants and a finite threshold when there are only long circuits. The present result allows short circuits too.
+
+We use the following scales, with natural logarithms. \[
+\begin{aligned}
+ \tau &=\frac1{100}\min(1,(\log n)/k),\qquad &a&=\tau n/10^5,\\
+ b&=s=\lfloor a/1000\rfloor, &
+ L&=12+\lceil 4\log n/\log\log n\rceil .
+ \end{aligned}
+\] Here $a/k\ge \min(n^{1/2}/10^4,(\log n)/10)$ and \[
+kL=o(s),\quad n\log n=o(a b),\quad k^2=o(a^2),\quad
+                  a/(8k)\ge\sqrt{\log n}                           \tag{2}
+\] eventually. These follow from (1) in each of the two regimes for $\tau$. All estimates are for sufficiently large $n$, uniformly in the stated range.
+
+\section{A small independent set in each column}
+
+First intersect all hyperplanes missing at most $n^2/(4(k+1))$ occurrences. The intersection $F$ has rank at least $n-k$. Otherwise intersect at most $k+1$ of them, decreasing rank strictly each time until reaching rank less than $n-k$. At least $3n^2/4$ occurrences remain, contrary to (1). An empty intersection means the whole ground set.
+
+Write $r=n-r_M(F)\le k$. In each row select a basis of the contraction by $F$. Apply the rectangular theorem (Part A), since $n\ge 4r-3$, to place them in $n$ projected bases without a repeat of a row in a column. For $r=0$ do nothing. Freeze these cells. They form an independent set in each column and no hyperplane in the first family contains that set.
+
+Now consider \textbf{all} hyperplanes missing at most $\tau n^2$ occurrences. In each column, as long as one of these contains all its fixed entries, add a new fixed entry outside that hyperplane. We show that this requires fewer than $2k$ additions per column.
+
+Indeed, let $H_j$ be successive such hyperplanes in one column and let $z_j$ be the corresponding additions. Then $z_j\notin H_j$ and $z_i\in H_j$ for $i<j$. Any $k+1$ of the hyperplanes intersect in rank at most $n-k-1$ by intersecting in reverse order. Each strict step has its own witness $z_j$. Thus the intersection has fewer than $n$ occurrences by (1).
+
+If there were $2k$ additions, at least half of all occurrences would be absent from at most $4k\tau$ of the first $2k$ hyperplanes. Each such occurrence survives a uniform sample of $k+1$ of these hyperplanes, without replacement, with probability at least \[
+(1-4\tau)^{k+1}\ge e^{-8\tau(k+1)}\ge n^{-.16}.
+\] The expected intersection size would exceed $n$, a contradiction.
+
+For each addition, exclude previously fixed occurrences, all rows already fixed in this column and all rows having at least $n/100$ fixed entries. There are at most $3kn$ fixed entries, at most $3k$ rows of the second kind and at most $300k$ of the third. These exclusions cost at most $306kn$ occurrences. The chosen hyperplane misses more than $n^2/(4(k+1))\ge n^2/(8k)>306kn$ by the first reservation and (1). Thus the new occurrence can always be chosen in a free row. Each addition preserves independence.
+
+Write $P_C$ for the fixed entries of column $C$, $d_C=n-|P_C|\ge n-3k$ for its free degree and $A_i$ for the set of $l_i\ge .98 n$ still free occurrences in row $i$. A proper flat containing some $P_C$ is called relevant. Each such flat is contained in a hyperplane missing more than $\tau n^2$ occurrences. Even subtracting the fixed entries, it misses at least $9\cdot10^4an$ free occurrences by (2).
+
+\section{Filling a grid and filling part of it again}
+
+We require the following property of each column just after a random filling.
+
+\textbf{Clearance.} Whenever a proper flat contains $P_C$ and at least $d_C-s$ of the newly drawn entries in $C$, the flat misses at least $4a$ members of \textbf{each} $A_i$.
+
+Suppose $m\ge b$ columns have pools $D_i\subseteq A_i$ consisting of the occurrences in their free cells in row $i$. Assume $m/2\le |D_i|\le m$ for every row and that every relevant flat misses at least $10^4am$ occurrences in the pools. Permute each pool uniformly into its free positions, independently across rows. There is a choice giving clearance simultaneously at every one of these columns. The test in clearance uses the entire $A_i$ even when the permutation uses just $D_i$.
+
+\subsection{An independent sample to start the rank test}
+
+Fix a column $C$ and a row $i$. If clearance fails for them, choose a witness $K$ deterministically. Let $T$ be the free rows of $C$ other than $i$, so $N=|T|\ge .99n$. Write \[
+p_j=\frac{|D_j\cap K|}{|D_j|},\qquad
+ q=N^{-1}\sum_{j\in T}p_j .
+\] We have $1/(2m)\le q\le 1-9000a/n$. The lower bound follows because at least $N-s$ draws lie in $K$. The upper follows by the pool assumption, losing at most $(3k+1)m$ omissions outside $T$.
+
+Independently of the filling take $\lfloor .9n\rfloor$ distinct uniform entries of $A_i$. Complete this sample to $n$ distinct occurrences by drawing from the disjoint pools $D_j$, $j\in T$, without replacement, with weights $1/(N|D_j|)$ per occurrence, renormalized over the remainder after each draw. Given the failure and its witness, the probability that the entire sample belongs to $K$ is at least \[
+e^{-60a}q^{.33n}.                           \tag{3}
+\] For the first part each probability is at least $1-4a/(.08n)$, giving the claimed exponential factor. In the second part at most $.11n$ draws are needed. Each removes original weight at most $2/(Nm)$. Thus together they remove weight less than both $.25$ and $.25q$ in total, using $q\ge (N-s)/(Nm)$. If $q\le .85$, every draw has conditional success probability at least $.75q\ge q^3$. Otherwise the bad probability is at most $4(1-q)/3$, again giving success probability at least $q^3$. This proves (3).
+
+\subsection{Expose the sample first}
+
+Expose the independent sample before the draws at $C$. It already has rank at least $n-k$ by (1). Take the closure of the sample and $P_C$. Expose the draws in rows $T$ in a fixed order. Whenever the draw is outside the current closure, count one miss. Use a preassigned binary string to choose whether to adjoin that draw and take closure, or leave the closure unchanged. Consume one bit for each miss. Any rule can be used if the bits run out.
+
+If the failure and the event in (3) both occur, one string of length $k+s$ works as follows. Adjoin just the misses in $K$. There are at most $k$ such misses by rank increase and at most $s$ others. Every closure stays in $K$. This allows a union bound over $2^{k+s}$ strings without specifying any exceptional row positions in advance.
+
+For one fixed string let $v_j$ be the conditional probability of a hit in the current closure before the draw in row $j$. The draws are independent over $T$ and independent of the sample. Along a successful string $v_j\le p_j$. For $t>0$ fixed in advance the random variable \[
+\frac{\exp(-t\,\#\text{misses})}
+                 {\prod_{j\in T}(v_j+(1-v_j)e^{-t})}
+\] has expectation 1 by repeated conditioning. Restrict to $x\le-\log q<2x$, using successive dyadic intervals beginning at $x=9000a/n$ up to $\log(2n)$. Set $t=3+x$. On the event the string works, the denominator by the arithmetic-geometric mean inequality is at most \[
+(q+(1-q)e^{-t})^N
+  \le \big(e^{-x}(1+(1-e^{-x})e^{-3})\big)^N\le e^{-.9nx}.
+\] Use Markov's inequality, sum over strings and divide by the lower bound (3). The probability of clearance failure for this pair in this interval is at most \[
+2^{k+s}\exp\big((3+x)(k+s)-.9nx+60a+.66nx\big)
+                         \le e^{-.1nx}.                              \tag{4}
+\] Here $k+s\le .002a$ eventually and $nx\ge9000a$. This is summable over all $n^2$ pairs and $O(\log n)$ intervals. This proves the assertion on filling the $m$ columns.
+
+\subsection{A reserve for later fillings}
+
+For the initial array take $m=n$ and $D_i=A_i$. Require also the following property.
+
+\textbf{Initial supply.} In every group of $4b$ columns with at least $3b$ free positions per row, each relevant flat misses at least $10^5 ab$ initial free occurrences there.
+
+For a fixed group and flat, independent row permutations give a sum of independent hypergeometric counts, of expectation at least $3b\cdot 9\cdot10^4 an/n=27\cdot10^4ab$. The chance of less than half the expectation is at most $e^{-\Omega(ab)}$. Indeed for a count $U$ in one row the mean of $e^{-U}$ is an average of products without replacement of the factors $e^{-1}$ for an omission and 1 otherwise. By the elementary symmetric mean inequality this is at most the corresponding power of their arithmetic mean, hence at most $\exp(-(1-e^{-1})\mathbb EU)$. Multiply over the rows and apply Markov's inequality. There are at most $2^n$ groups and at most $(n^2+1)^n$ flats, since every flat has a basis of size at most $n$. Use (2). Both initial properties thus hold together for some array.
+
+\section{An improving path while the columns are fresh}
+
+Call a column unavailable as a destination once it has incurred at least $s/4$ swap incidences since its most recent random filling. At the start of a search assume fewer than $b$ columns are unavailable and every column has incurred at most $s-2$ incidences. In particular the current closure of any deficient column has clearance in the sense needed below. Section 6 maintains the assumptions.
+
+Take any deficient column as start. A path uses distinct columns. Each step sends a free removable entry of the current column to the next column by a swap in its row, getting back an entry outside the span of the current one. Removable means deleting it does not lower rank. The start has a free removable entry since the fixed entries are independent. Each move raises the current rank by one. If the destination does not lose rank, finish. Otherwise continue with its new deficiency. All intermediate columns finish with their original ranks.
+
+We show there is a successful path of length at most $L$. Suppose not, and refer to the array at the start of this search as the original array. An occurrence is reachable at a column if it is an original free occurrence there and can be removed without loss of rank on some path ending there. All the paths used below are alternatives starting at the same deficient column.
+
+\textbf{Many destinations per reachable occurrence.} Take a path witnessing reachability. The endpoint differs from its most recent filling in at most $s$ entries, including the arrival if any. Its closure therefore misses at least $4a$ occurrences of the row of the chosen entry. We may exclude the fewer than $b$ unavailable columns, the at most $L+1$ columns already on the path, and the destinations where the chosen entry belongs to the span of the fixed entries. The last exclusion costs at most $k+1$ columns, by the next paragraph. At least $a$ destinations remain, whenever there is room for another step.
+
+If an occurrence $x$ is in the span of subsets of at most $u=\lfloor n/(3(k+2))\rfloor$ entries of each of $k+2$ different other original columns, their disjoint union has size at most $n$ and nullity at least $k+1$. Indeed adding each subset after the first costs at least one unit of nullity by submodularity and the common nonloop $x$ in the closures. This violates (1). In particular the fixed sets have size at most $3k\le u$ by (1). More generally, for any fixed $x$, at most $k+1$ other columns can span $x$ on at most $u$ original entries.
+
+\textbf{What an arrival gives.} When $x$ arrives at column $C$ in row $i$, write $c_i$ for the original entry at that position. It must be a coloop of the original column and $x$ belongs to the closure of $C-c_i$, or this path succeeds. The new closure is precisely that of $C-c_i$. Choose a minimal support for $x$ inside $C-c_i$. All its free members are now removable, by the circuit formed with $x$. In particular if no at-most-$u$ subset spans $x$ there are more than $u-3k\ge n/(10k)$ reachable occurrences. Also, more than $k$ distinct arriving occurrences at the same target have a union of supports of size at least $n-k$. Otherwise those supports together span at least $k+1$ additional occurrences, making nullity greater than $k$ on at most $n$ occurrences. Thus that target has at least $n-4k$ reachable entries.
+
+\textbf{First two rounds.} Send one initial removable occurrence to at least $a$ possible destinations, avoiding the at most $k+1$ with short supports if necessary. At least $a/2$ destinations have at least $n/(10k)$ reachable entries each. From each of these take $\lceil n/(10k)\rceil$ reachable entries and from each entry $\lceil a\rceil$ possible destinations. At most $kn$ arrivals can go into targets receiving at most $k$ arrivals. An arrival is counted by its original source occurrence and its destination. There are no duplicates with this convention. Since $kn=o(a^2n/k)$ and a single target receives at most one arrival per chosen source occurrence, at least $a/2$ targets receive more than $k$ arrivals. Call a column with at least $n-4k$ reachable entries broad.
+
+\textbf{Growth rounds.} From $p\ge a/2$ broad columns send at least $n-4k$ reachable entries per column to $\lceil a\rceil$ destinations each. Call a target strong in this round if it receives more than $4kn$ arrivals. If there are at least $a/4$ strong targets, proceed to §5. Otherwise strong targets account for at most $pna/4$ arrivals, and targets with at most $k$ arrivals for at most $kn$. Thus at least $pna/2$ arrivals go to targets with counts in $(k,4kn]$. There are at least $pa/(8k)$ such targets, all now broad. The multiplier is at least $\sqrt{\log n}$ by (2). After at most $\lceil 3\log n/\log\log n\rceil$ growth rounds the strong-target alternative must occur, since $p\le n$. Two more rounds still fit within the length bound.
+
+\section{From many arrivals to a contradiction}
+
+At a strong target more than $3k$ incoming rows each contribute more than $k$ arrivals. Indeed the other rows together contribute at most $kn$, and a row at most $n$. For each of the large rows the union of supports misses at most $k$ positions. Thus all but at most $2k$ free positions are reachable with witnesses from $k+1$ different incoming rows. To see this count the omissions across the large rows. If their number is $h>3k$, each exception costs at least $h-k$ omissions and there are at most $hk$.
+
+Fix such a free position. The $k+1$ witness closures are those of the original column with the corresponding coloop deleted, once for each distinct incoming row. Their intersection is the closure of the column with all those coloops removed. This follows by taking a basis of the column containing all its coloops and using fundamental supports on that basis. The remaining $n-k-1$ entries can span at most $k$ other occurrences, by (1).
+
+We now count possible next arrivals from the strong column, starting with all pairs of a free position and a column free in the same row. At a good position, exclude the union of the $k+1$ witness paths, all unavailable targets and the at most $k+1$ destinations where the outgoing entry is spanned by their fixed entries. Apart from at most $k$ more targets, some witness permits the swap, by the intersection bound. Across all positions of the strong source the number of missed pairs is at most \[
+2kn+n\big((k+1)(L+1)+b+2k+1\big)\le .01an,                 \tag{5}
+\] using (2). Choose one witnessing path for each remaining pair. All witnesses extend by one step.
+
+Send from $\lceil a/4\rceil$ such sources. Each target has at least $n-6k$ rows free in both it and each source. If it fails to be strong in this next round, it misses at least $\lceil a/4\rceil(n-6k)-4kn\ge .9\lceil a/4\rceil n$ pairs. By (5) at most $.02a$ targets fail to be strong. Repeat (5) from the strong columns in this new round. Even omitting all pairs from the others gives at least \[
+\sum_i l_i^2-.03an^2
+\] possible arrivals. Here $\sum_i l_i^2$ counts all free source and destination pairs in each row, including self-pairs that were charged to exclusions.
+
+But at a given free destination cell $(i,C)$ all arrivals lie in the \textbf{same} closure of $C-c_i$. If any arrived, this is a deficient endpoint closure, missing at least $4a$ members of $A_i$ by clearance. Thus the total cannot exceed $\sum_i l_i(l_i-4a)$, a contradiction. This proves the path claim.
+
+\section{Keeping the search available by reshuffling columns}
+
+After each successful path update the incidence counts. A column can start at most $k$ successful paths since its last random filling, because its rank never decreases on completed paths and its initial deficit is at most $k$. Once unavailable it can participate only as a start. A single path uses each column at most once and costs at most two incidences there. Hence every count stays at most $s/4+2+k\le s-2$.
+
+When the number of unavailable columns reaches $b$, take all of them. There are at most $b+L+1$ since the threshold is checked after each path. Add $4b$ available columns never previously reshuffled, with at least $3b$ free positions in each row among these $4b$ columns. Such a choice is possible while at least $.9n$ eligible columns remain. A uniform sample of $4b$ has probability at most $\binom{4b}b(.02/.9)^b$ of having at least $b$ fixed cells in any given row. The sum over the rows tends to zero by (2).
+
+By initial supply these $4b$ columns originally had at least $10^5ab$ free omissions of every relevant flat. They still have at least $10^5ab-4bs$ since each changed in fewer than $s$ positions. Thus the union of $m\le 5b+L+1\le6b$ columns satisfies the pool requirements of §3, even if the unavailable columns supply no omissions. Reshuffle that union independently within the rows, choosing a filling with clearance. The fixed cells stay unchanged. Reset the incidence counts to zero there.
+
+To justify the supply of fresh columns, suppose $z$ reshuffles have occurred. The total rank deficit starts at most $nk$, falls by at least one per successful path and can rise by at most $6bk$ per reshuffle. Thus there have been at most $nk+6zbk$ successful paths. Each contributes at most $2L$ incidences and each reshuffle retires at least $bs/4$ incidences. Consequently \[
+zbs/4\le 2L(nk+6zbk),\qquad
+                         zb\le 16Lnk/s=o(n).
+\] The second inequality follows from (2). At most $6zb=o(n)$ columns have been reshuffled, leaving enough choices at every stage. These bounds on every finite prefix preclude an infinite run. If a deficit remains, either the reshuffle is available or the next improving path exists. Thus all deficits reach zero, proving the theorem.
+
+\section{An explicit, coarser range}
+
+For a finite version it suffices that $n\ge 10^{20}$ and $n\ge 10^{15}k^2$. The constants here are only to avoid an unspecified starting rank. The useful inequalities, writing $w=\log n\ge46$, are \[
+a\ge10^8kw,\qquad a^2\ge 400nw,\qquad
+      s=b\ge a/1100,\qquad L\le2w .
+\] Indeed, $n/w^2\ge 10^{15}$ since $n/w^2$ increases in this range. This gives the first bound in the capped regime. The other regime uses $n/k^2\ge10^{15}$. For the second bound use $a^2/(nw)=10^{-14}\min(n/w,nw/k^2)$. These estimates justify the uses of small quantities above as follows.
+
+\begin{itemize}
+\tightlist
+\item
+  In §2 the extra fixed entries cost at most $3kn\le10^4an$. In §3 the row and pool losses use $3k+1\le1000a$. The first sample bound uses $a/n\le10^{-7}$. We have $k+s\le .002a$. Fewer than $4w$ dyadic bins suffice since $\log(2n)/(9000a/n)\le n$. Summing (4) costs at most $4wn^2e^{-900a}<1/4$. Initial supply fails with probability at most $2^n(n^2+1)^n e^{-27000ab}<1/4$ by $ab\ge 400nw/1100$.
+\item
+  The exclusions in §4 for the first swap and all later moves cost at most $b+L+1+k+1<a$. In the second round the loss $kn$ is less than $.1$ of the lower bound $a^2 n/(20k)$ on arrivals. In the growth rounds it is smaller still as a fraction of $pna$. The growth factor $a/(8k)$ exceeds $\sqrt w$. In §5 the loss in (5) divided by $n$ is at most $b+4k+1+(k+1)(L+1)<.01a$. The estimate for an unsuccessful target uses $6k/n+16k/a<.1$.
+\item
+  In §6 the row balance failure probability is at most $n(4e\cdot .02/.9)^b<1$. Also $L+1\le b$, $s/4+2+k\le s-2$ and $Lk/s\le 2200/10^8$. Thus $s\ge96Lk$, giving $zb\le16Lnk/s$ as before, and $6zb+b+L+1<.1n$. This suffices throughout the argument.
+\end{itemize}
+
+\section{Finite checks}
+
+The test script checked 1,680 parameter tuples for the coarser bound, 160 exact conditional expectation identities, and 259 witness strings. In 240 small grids with a binary projection, generic additional coordinates and possible parallel copies, the script checked 24,800 losing transfers, 50,339 terminal transfers and 767 unions of supports. A second family, from transversal matroids, tested 114 arrival rows and 556 intersections of closures. The small fixtures test individual steps outside the numerical range. These tests do not check the proof as a whole.
+
+\section*{Verification and scope}
+Lean verifies Parts B and C on marked placement and the cap of three, the earlier range $k^5(\log n)^8=o(n)$ with arbitrary overlap and both rank-loss results of Part G. For $n\ge10^6k^2$ the formal proof uses $\log n\ge\exp(2\cdot10^8)$. It also covers $n\ge10^{20}$ with $n\ge10^{15}k^2$. Both proofs allow overlapping bases via indexed occurrences.
+
+The Lean theorem \texttt{linearGirthGrid} proves the main result of Part F, \S1. It gives positive integers $d$ and $n_0$ with the required conclusion whenever $n\ge n_0$ and $dk\le n$, so one may take $a=1/d$. The test uses exactly $n-k$ representatives from the union of the rows, with distinct singleton closures. Any smaller dependent set with distinct closures would extend to this size using unused classes from one input basis.
+
+The formal proof uses a fixed threshold in place of the subsequence argument. On passing to one representative per class, it applies the spread construction if every set of at most $n$ labels misses at least $100\lfloor n/10^{28}\rfloor n$ occurrences. Otherwise a reference set misses at most $n^2/10^{25}$ occurrences, and the concentrated construction applies. The spread proof uses deterministic selection and list colouring for the initial array and pairs of distant rows to form the two groups. These choices differ from the probabilistic arguments in Part E. The formalization checks the conclusion independently of those arguments.
+
+For sufficiently large $n$, Lean verifies Part F without exceptional rows under weaker assumptions. No girth condition is needed if each row has at most $n/200$ entries outside classes occurring in at least $n-\lfloor n/101\rfloor$ rows. Part B separates these marks with at most $n/100$ in any column. The dense triangle argument completes the array. A set of at most $n$ reference classes also suffices if each row has at most $n/20200$ entries outside it. After padding to $n$ classes, at most $100n/20200$ classes miss more than $n/100$ rows by counting omissions. Use the same argument on the remaining reference classes.
+
+Part G uses at most $L+5$ columns per path with $L=1+\lfloor(\log n)/10^8\rfloor$ in the asymptotic range and $L=1+\lfloor\log n\rfloor$ in the explicit range. Deterministic averaging selects reservoir columns. The termination potential is $300(L+5)d+100c+2bv$, with total deficit $d$, two charges per visited column since its last refill counted in $c$, and $v$ distinct columns ever reshuffled. A path lowers $d$. A reshuffle resets at least $b^2/4$ charges and increases $d,v$ by at most $5bk,5b$ respectively. Both moves lower the potential since $200(L+5)k\le b$.
+
+The exchange proof contracts common entries and chooses a smallest tight set. The marked placement proof maximizes reachable occurrences with priority for unmarked moves. The Part C proof certifies a sequence of transfers. Query complexity remains outside the formalization. \href{https://github.com/cosecantai/rota-linear-girth}{Repository materials} include sources and instructions. Independent review is pending.
+\subsection*{Use of AI tools}
+The present work follows a study of Rota's conjecture by the research agent cosecant.ai. OpenAI Codex developed the follow-up arguments and assisted with mathematical checks, Lean formalization, literature comparisons and manuscript preparation. Coresource AI, Inc., with which the authors are affiliated, develops cosecant.ai.
+\begin{thebibliography}{9}
+\bibitem{related} Y.-C. Lin, Rainbow decompositions of disjoint bases in split matroids and repeated bases in paving matroids. \url{https://hexagonmath.org/pdf/2612.01857v1}.
+\bibitem{a2508.19473} S. Arndt, B. Moseley, K. Pruhs and M. Zlatin. \emph{Efficiently coloring the intersection of a general matroid and combinatorial matroids}. \href{https://arxiv.org/abs/2508.19473}{arXiv:2508.19473}.
+\bibitem{a2612.11136} E. Ercan. \emph{Rota's basis conjecture in dimension and characteristic $p$}. \href{https://arxiv.org/abs/2612.11136}{arXiv:2612.11136}.
+\bibitem{a1106.0649} N. Linial and Z. Luria. \emph{An upper bound on the number of high-dimensional permutations}. \href{https://arxiv.org/abs/1106.0649}{arXiv:1106.0649}.
+\bibitem{a1106.2844} L. Gurvits. \emph{Unleashing the power of Schrijver's permanental inequality with the help of the Bethe approximation}. \href{https://arxiv.org/abs/1106.2844}{arXiv:1106.2844}.
+\bibitem{a1603.01043} B. Barber, D. Kühn, A. Lo, D. Osthus and A. Taylor. \emph{Clique decompositions of multipartite graphs and completion of Latin squares}. \href{https://arxiv.org/abs/1603.01043}{arXiv:1603.01043}.
+\end{thebibliography}
+\end{document}

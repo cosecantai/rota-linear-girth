@@ -1,0 +1,32 @@
+name = "rota-linear-girth"
+version = "0.1.0"
+defaultTargets = ["RotaHighGirth"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "RotaHighGirth"
+
+[[lean_lib]]
+name = "RotaRectangular"
+srcDir = "vendor"
+globs = ["RotaRectangular.+"]
+
+[[lean_lib]]
+name = "RotaSmallExcess"
+srcDir = "vendor"
+globs = ["RotaSmallExcess.+"]
+
+[[lean_lib]]
+name = "Tripartite"
+srcDir = "vendor"
+roots = ["BKLOT", "PartiteFractional", "ErdosPaperI", "LeanPool"]
+globs = ["BKLOT.+", "PartiteFractional.+", "ErdosPaperI.+", "LeanPool.+"]
+leanOptions = { autoImplicit = true, relaxedAutoImplicit = false }

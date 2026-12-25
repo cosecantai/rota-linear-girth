@@ -1,0 +1,40 @@
+module
+
+public import RotaHighGirth.Main
+public import RotaHighGirth.Spread
+public import RotaHighGirth.Pencil
+public import RotaHighGirth.Light
+public import RotaHighGirth.Far
+public import RotaHighGirth.Simultaneous
+public import RotaHighGirth.GrowingTheorem
+public import RotaHighGirth.GrowingOverlap
+public import RotaHighGirth.GrowingSimplified
+public import RotaHighGirth.GrowingCompletion
+public import RotaHighGirth.GrowingPermutation
+public import RotaHighGirth.GrowingAssembly
+public import RotaHighGirth.GrowingExact
+public import RotaSmallExcess.Rounding
+public import RotaHighGirth.GrowingDecoder
+public import RotaHighGirth.GrowingReference
+public import RotaHighGirth.GrowingArbitrary
+public import RotaHighGirth.GrowingNear
+public import RotaHighGirth.Capacity
+public import RotaHighGirth.Exclusions
+public import RotaHighGirth.MarkedBases
+public import RotaHighGirth.LossFrozen
+public import RotaHighGirth.LossDraw
+public import RotaHighGirth.LossSimultaneous
+public import RotaHighGirth.LossInitialSupply
+public import RotaHighGirth.LossArray
+public import RotaHighGirth.LossImprove
+public import RotaHighGirth.LossTheorem
+public import RotaHighGirth.LossCopies
+public import RotaHighGirth.LossFinite
+public import RotaHighGirth.GrowingEveryRow
+public import RotaHighGirth.GrowingCrossing
+public import RotaHighGirth.GrowingShortfall
+public import RotaHighGirth.GrowingLightReserve
+
+public import RotaHighGirth.FMain
+public import RotaHighGirth.ExteriorSupply
+public import RotaHighGirth.LinearGirth
